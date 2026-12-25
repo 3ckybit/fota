@@ -599,15 +599,20 @@ const Lights = (() => {
       if (this.model!==undefined) return;
       this.model = "";
       try {
-        const info = await this.operation(() => server.getPrimaryService(0x180a));
-        const name = await this.operation(() => info.getCharacteristic(0x2a24));
+        const info = await this.operation(() => server.getPrimaryService("0000180a-0000-1000-8000-00805f9b34fb"));
+        const name = await this.operation(() => info.getCharacteristic("00002a24-0000-1000-8000-00805f9b34fb"));
         const value = await this.operation(() => name.readValue());
         this.model = new TextDecoder().decode(value).replace(/\0/g,"").trim();
       } catch { /* Optional, including on devices paired before 0x180A was requested. */ }
     }
     async sync() {
       const gatt = this.device.gatt;
-      const server = gatt.connected ? gatt : await this.operation(() => gatt.connect(),12000);
+      const server = gatt.connected ? gatt : await this.operation(async () => {
+        const connected = await gatt.connect();
+        // Removed while connecting: a held link would hide the bulb from every scan.
+        if (this.disposed) gatt.disconnect();
+        return connected;
+      },12000);
       const primary = await this.operation(() => server.getPrimaryService(service));
       this.writer = await this.operation(() => primary.getCharacteristic(write));
       this.queue.confirmed = empty();
@@ -777,8 +782,8 @@ const Lights = (() => {
         device.dispatchEvent(new Event("gattserverdisconnected"));
       },
       async getPrimaryService(uuid) {
-        if (uuid===0x180a) return {async getCharacteristic(id) {
-          if (id!==0x2a24) throw new Error("Characteristic");
+        if (uuid==="0000180a-0000-1000-8000-00805f9b34fb") return {async getCharacteristic(id) {
+          if (id!=="00002a24-0000-1000-8000-00805f9b34fb") throw new Error("Characteristic");
           return {async readValue() { return new TextEncoder().encode("Demo-2"); }};
         }};
         if (uuid!==service) throw new Error("Service");
@@ -1086,8 +1091,8 @@ const Ambience = (() => {
     render();
     try {
       const device = await bt.requestDevice(any
-        ? {acceptAllDevices:true,optionalServices:[BeeWi.service,0x180a]}
-        : {filters:[{services:[BeeWi.service]}],optionalServices:[0x180a]});
+        ? {acceptAllDevices:true,optionalServices:[BeeWi.service]}
+        : {filters:[{services:[BeeWi.service]}]});
       if (!$("overlay").hidden) closeSheet();
       selected = device.id;
       panel = picked = null;
@@ -1499,9 +1504,6 @@ const Ambience = (() => {
         slots.delete(key);
         if (selected===device.id) selected = null;
         panel = picked = null;
-        if (typeof device.forget==="function") {
-          try { Promise.resolve(device.forget()).catch(() => {}); } catch {}
-        }
       }
     }
     persist();
