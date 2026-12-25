@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111214">
+<title>Φώτα</title>
+<style>
+:root {
+  color-scheme:dark;
+  --ink:#fafaf7; --muted:#c5c6c7; --base:#111214; --key:#292a2d;
+  --height:100vh; --space:clamp(10px,2.1vh,23px);
+  --light:255,218,162; --contrast:#000; --intensity:0; --origin:50% 34%;
+  font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  background:var(--base); color:var(--ink);
+}
+@supports (height:100dvh) { :root { --height:100dvh } }
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+[hidden] { display:none!important }
+body,h1,h2,p { margin:0 }
+html,body { overscroll-behavior:none; overflow:hidden }
+body { position:fixed; inset:0; height:var(--height); -webkit-user-select:none; user-select:none }
+button,input,a { font:inherit; color:inherit; border:0 }
+button,a { cursor:pointer; touch-action:manipulation; min-width:44px; min-height:44px;
+  padding:0; background:none; display:inline-flex; align-items:center; justify-content:center;
+  gap:8px; font-weight:550; border-radius:15px; transition:transform .13s ease }
+button:active:not(:disabled),a:active { transform:scale(.956) }
+button:disabled { cursor:default; opacity:.5 }
+:focus { outline:3px solid white; outline-offset:3px; box-shadow:0 0 0 6px #101114 }
+:focus:not(:focus-visible) { outline:none; box-shadow:none }
+svg { flex:none; width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.75;
+  stroke-linecap:round; stroke-linejoin:round; pointer-events:none }
+.defs,.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0) }
+#room { position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse 81% 52% at var(--origin),rgb(var(--light)),rgba(var(--light),.53) 45%,rgba(var(--light),0) 100%);
+  opacity:var(--intensity); transition:opacity .2s ease }
+#frame { position:relative; height:100%; margin:auto; width:min(100%,500px);
+  padding:max(12px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right))
+    max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+  display:grid; grid-template-rows:auto minmax(0,1fr); gap:var(--space) }
+header,.between { display:flex; align-items:center; justify-content:space-between; gap:8px }
+h1 { font-size:26px; letter-spacing:-.045em; font-weight:650 }
+#demo { font-size:12px; color:var(--muted) }
+#target { padding:5px 11px 5px 15px; background:#202124; border:1px solid #ffffff20;
+  text-align:left; max-width:52%; border-radius:19px; line-height:1.28 }
+#target svg { width:17px }
+#target span,.summary { min-width:0 }
+#name,.summary b { display:block; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+#status,.summary small { font-size:12px; color:var(--muted); font-weight:450; display:block }
+#status:before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%;
+  margin:0 6px 1px 0; background:var(--dot,#b9bbc1) }
+#controller { display:grid; grid-template-rows:minmax(0,1fr) auto; gap:var(--space); min-height:0 }
+#hero { display:flex; flex-direction:column; align-items:center; min-height:0; justify-content:center; gap:10px }
+#instrument { display:flex; flex:1; min-height:0; width:100%; align-items:center; justify-content:center;
+  gap:clamp(8px,3.8vw,22px); max-height:585px }
+.step { border-radius:50%; background:#1b1c1f; border:1px solid #ffffff40; width:44px; height:44px }
+.step:first-child svg { width:18px; height:18px; stroke-width:2 }
+#slab,#tone,#spectrum { position:relative; touch-action:none; -webkit-touch-callout:none; cursor:ns-resize }
+#slab { width:min(62%,254px); height:100%; border-radius:clamp(36px,7vh,65px);
+  background:linear-gradient(165deg,#26272a,#191a1d 76%); overflow:hidden; isolation:isolate;
+  box-shadow:0 24px 44px -24px #000b, inset 0 2px 9px #0007;
+  --cut:100%; font-size:clamp(52px,9vh,84px) }
+#slab:after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  box-shadow:inset 0 0 0 1px #ffffff42,inset 0 2px 1px #ffffff22,inset 0 -2px 3px #0002 }
+.face { position:absolute; inset:0; display:grid; place-items:center; color:white; pointer-events:none }
+.face strong { font-weight:500; line-height:1; font-variant-numeric:tabular-nums; letter-spacing:-.065em }
+.face small { font-size:.48em; letter-spacing:-.04em; margin-left:.1em; vertical-align:top; line-height:1.55 }
+.face svg { position:absolute; bottom:10%; height:clamp(25px,4.4vh,39px); width:auto; aspect-ratio:1 }
+.lit { background:rgb(var(--light)); color:var(--contrast); clip-path:inset(var(--cut) 0 0 0) }
+.scale { position:absolute; left:8%; top:10%; bottom:10%; display:flex; flex-direction:column;
+  justify-content:space-between; align-items:start; opacity:.55 }
+.scale i { display:block; width:5px; height:1px; background:currentColor }
+.scale i:nth-child(5) { width:10px }
+.caption { color:var(--muted); text-align:center; font-size:13px; line-height:18px }
+#hint { border-radius:15px; padding:2px 10px; background:#161719; color:#e4e4e5;
+  white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis }
+#controls { display:grid; gap:var(--space); min-width:0 }
+.segment,#effects,#scenes { display:flex; align-items:center; justify-content:space-between }
+.segment { background:#252629; border-radius:19px; padding:4px; gap:3px }
+.segment button { flex:1; font-size:15px }
+button[aria-pressed=true],.primary { background:var(--ink); color:#17181b }
+#panels { display:grid; height:clamp(66px,10.5vh,105px); align-items:center }
+#white { display:flex; align-items:center; gap:12px; padding:0 5px; color:#e8e8ea }
+#tone { flex:1; height:48px; border-radius:24px; cursor:ew-resize;
+  background:linear-gradient(90deg,#adcfff,#fffbef 44.444%,#ffaf56) }
+#spectrum { height:100%; cursor:crosshair; border-radius:19px;
+  background:linear-gradient(to top,#fff,rgba(255,255,255,0)),
+    linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00) }
+.knob { position:absolute; width:30px; height:30px; border:3px solid white; border-radius:50%;
+  pointer-events:none; top:50%; left:50%; transform:translate(-50%,-50%);
+  box-shadow:0 0 0 1.5px #17181be6,inset 0 0 0 1px #17181b80,0 3px 7px #0004 }
+#tone .knob { height:38px; width:22px; border-radius:12px }
+#effects { gap:5px }
+#effects button { flex:1; font-size:14px; white-space:nowrap; min-height:52px }
+#effects button[aria-pressed=false],.secondary { background:var(--key) }
+#scenes { border-top:1px solid #ffffff26; padding-top:var(--space); align-items:stretch }
+.scene { flex-direction:column; gap:6px; font-size:clamp(12px,3.35vw,14px); font-weight:500; padding:2px 0 }
+.scene span { display:grid; place-items:center; width:46px; height:46px; border-radius:50%;
+  background:var(--disc,#28292c); color:var(--tint,#f6f6f6) }
+.scene[aria-current=true] span { outline:2px solid currentColor; outline-offset:3px }
+h3 { margin:18px 0 8px; font-size:14px; font-weight:550; color:var(--muted) }
+#custom { width:100% }
+#alternate { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+  width:100%; max-width:360px; justify-self:center; gap:16px }
+.lamp { width:116px; height:160px; background:linear-gradient(#2c2d30,#1b1c1e); border:1px solid #ffffff2b;
+  border-radius:42px; display:grid; place-items:center; margin-bottom:10px; box-shadow:0 20px 36px -17px #0008 }
+.lamp svg { width:54px; height:54px; stroke-width:1.1; color:#ffe3b4 }
+h2 { font-size:23px; letter-spacing:-.035em }
+p { color:var(--muted); line-height:1.45; font-size:15px }
+.primary,.secondary { padding:0 18px; min-height:50px }
+.connectActions { display:grid; gap:4px; width:100% }
+#tryDemo { text-decoration:underline; text-underline-offset:4px }
+#overlay { position:fixed; inset:0; z-index:2; background:#060709b8; display:grid; align-items:end;
+  justify-items:center; padding-top:max(12px,env(safe-area-inset-top)); grid-template-rows:minmax(0,1fr) }
+#sheet { width:min(100%,460px); max-height:100%; overflow:auto; overscroll-behavior:contain;
+  background:#1a1b1e; padding:18px 20px max(20px,env(safe-area-inset-bottom)); border-radius:28px 28px 0 0 }
+#sheet .connectActions,#sheet p,#removeScene { margin-top:14px }
+#sheet button { font-size:15px }
+#sheet .secondary { background:#303135 }
+#list { display:grid }
+.row { border-bottom:1px solid #ffffff24; padding:7px 0; display:flex; align-items:center; gap:4px }
+.summary { flex:1; text-align:left; justify-content:start; display:block; padding:6px 8px }
+.summary[aria-pressed=true] { background:#37383b; color:white }
+.summary[aria-pressed=true] b:before { content:""; width:7px; height:12px; display:inline-block;
+  transform:rotate(45deg); border:solid currentColor; border-width:0 2px 2px 0; margin:0 12px 2px 4px }
+.danger { color:#ffb4a7 }
+#nameInput { display:block; width:100%; border-radius:12px; padding:14px; background:#303135; margin:18px 0;
+  -webkit-user-select:text; user-select:text }
+#edit .between button { flex:1 }
+#notice { position:fixed; top:max(12px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
+  z-index:3; width:max-content; max-width:90%; padding:12px 16px; background:#fafaf7; color:#151618;
+  border-radius:15px; font-size:14px; box-shadow:0 5px 20px #0004; pointer-events:none }
+#notice:empty { display:none }
+@media (min-width:760px) and (min-height:480px) {
+  :root { --origin:27% 50%; --space:clamp(18px,3.3vh,36px) }
+  #room { background:radial-gradient(ellipse 53% 73% at var(--origin),rgb(var(--light)),rgba(var(--light),.43) 47%,rgba(var(--light),0)) }
+  #frame { width:min(94%,1060px); padding:clamp(18px,4vh,50px) 20px }
+  #controller { grid-template-columns:1fr 1fr; grid-template-rows:minmax(0,1fr); gap:6% }
+  #controls { align-self:center; gap:clamp(22px,5vh,54px) }
+  #panels { height:clamp(92px,17vh,164px) }
+  #instrument { max-height:620px }
+  #slab { width:65%; max-width:305px }
+  .scene span { width:55px; height:55px }
+  #overlay { align-items:center; padding:20px }
+  #sheet { border-radius:28px }
+}
+@media (max-height:620px) {
+  :root { --space:8px }
+  #hero { gap:5px }
+  #frame { padding-top:max(5px,env(safe-area-inset-top)); padding-bottom:max(6px,env(safe-area-inset-bottom)) }
+  .lamp { height:90px; width:80px; border-radius:26px; margin:0 }
+  #alternate { gap:8px }
+  #panels { height:56px }
+  .scene { gap:3px }
+  .scene span { width:40px; height:40px }
+}
+@media (max-height:479px) {
+  #frame { overflow:auto; overscroll-behavior:contain; grid-template-rows:auto minmax(470px,1fr) }
+}
+@media (prefers-reduced-motion:reduce) { * { transition:none!important } }
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.2 2.2m11.2 11.2 2.2 2.2M4.2 19.8l2.2-2.2M17.6 6.4l2.2-2.2"/></symbol>
+  <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9ZM9.5 20h5M11 23h2M10 9l2 2 2-2m-2 2v6"/></symbol>
+  <symbol id="power" viewBox="0 0 24 24"><path d="M12 2v10M6.5 5.5a9 9 0 1 0 11 0"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3 6.5 7 1-5 5 .9 7-5.9-3.3-6 3.3 1-7-5-5 7-1Z"/></symbol>
+  <symbol id="pencil" viewBox="0 0 24 24"><path d="m4 16 13-13 4 4L8 20l-5 1ZM14 6l4 4"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3m-5 4v7m4-7v7"/></symbol>
+</svg>
+<div id="room"></div>
+<main id="frame">
+  <header>
+    <div><h1>Φώτα</h1><p id="demo" hidden>Δοκιμή χωρίς λάμπα</p></div>
+    <button id="target" aria-haspopup="dialog" hidden>
+      <span><span id="name"></span><span id="status" role="status" aria-live="polite"></span></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+    </button>
+  </header>
+  <section id="alternate">
+    <div class="lamp"><svg aria-hidden="true"><use href="#bulb"/></svg></div>
+    <h2 id="heading">Σύνδεσε τη λάμπα σου</h2>
+    <p id="guide" aria-live="polite"></p>
+    <div id="actions" class="connectActions">
+      <button id="connect" class="primary">Σύνδεση</button>
+      <button id="fallback">Δεν τη βλέπω</button>
+    </div>
+    <button id="retry" class="primary" hidden>Επανασύνδεση</button>
+    <button id="resetDemo" class="primary" hidden>Επαναφορά</button>
+    <a id="tryDemo" href="?demo=1" hidden>Δοκιμή χωρίς λάμπα</a>
+  </section>
+  <section id="controller" hidden>
+    <div id="hero">
+      <div id="instrument">
+        <button class="step" id="down" aria-label="Λιγότερο φως"><svg aria-hidden="true"><use href="#sun"/></svg></button>
+        <div id="slab" role="slider" aria-label="Φωτεινότητα" aria-orientation="vertical" aria-describedby="hint"
+          tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="face" aria-hidden="true">
+            <div class="scale"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <strong></strong><svg viewBox="0 0 24 24"><use href="#power"/></svg>
+          </div>
+        </div>
+        <button class="step" id="up" aria-label="Περισσότερο φως"><svg aria-hidden="true"><use href="#sun"/></svg></button>
+      </div>
+      <div id="hint" class="caption"></div>
+    </div>
+    <div id="controls">
+      <div class="segment" role="group" aria-label="Λειτουργία">
+        <button data-panel="white">Λευκό</button>
+        <button data-panel="color">Χρώμα</button>
+      </div>
+      <div id="panels">
+        <div id="white">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10l3.8-.5L7 5.6M17 18.4l-.8-3.9L20 14M4 14l3.8.5L7 18.4M17 5.6l-.8 3.9L20 10"/></svg>
+          <div id="tone" role="slider" tabindex="0" aria-label="Τόνος λευκού" aria-valuemin="2" aria-valuemax="11" aria-valuenow="6"><div class="knob"></div></div>
+          <svg aria-hidden="true"><use href="#sun"/></svg>
+        </div>
+        <div id="spectrum" hidden role="slider" tabindex="0" aria-label="Απόχρωση και κορεσμός" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0" aria-describedby="colorHelp"><div class="knob"></div></div>
+        <span class="sr" id="colorHelp">Αριστερά και δεξιά για απόχρωση, πάνω και κάτω για κορεσμό.</span>
+      </div>
+      <div id="scenes" role="group" aria-label="Σκηνές">
+        <button class="scene" style="--disc:#333431;--tint:#fffbed"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1Zm0 0v14"/></svg></span>Διάβασμα</button>
+        <button class="scene" style="--disc:#413323;--tint:#ffd397"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 16h20M6 20h12M6 16a6 6 0 0 1 12 0M12 3v3M4 7l2 2m12 0 2-2"/></svg></span>Χαλάρωση</button>
+        <button class="scene" style="--disc:#452b20;--tint:#ffb47c"><span><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m10 9 5 3-5 3ZM6 4v16M18 4v16M2 9h4m-4 6h4m12-6h4m-4 6h4"/></svg></span>Ταινία</button>
+        <button class="scene" style="--disc:#402327;--tint:#ffa39a"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20.8 15.1A9 9 0 0 1 9 3.3 9 9 0 1 0 20.8 15ZM17 3v6m-3-3h6"/></svg></span>Νύχτα</button>
+        <button class="scene" id="more" aria-haspopup="dialog"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></span>Άλλα</button>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="overlay" hidden>
+  <section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="between"><h2 id="sheetTitle">Περισσότερα</h2><button id="close" aria-label="Κλείσιμο"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
+    <div id="manager">
+      <div id="extras">
+        <h3 id="effectsTitle">Εφέ</h3>
+        <div id="effects" role="group" aria-labelledby="effectsTitle">
+          <button aria-label="Εφέ 1">1</button><button aria-label="Εφέ 2">2</button><button aria-label="Εφέ 3">3</button><button aria-label="Εφέ 4">4</button><button aria-label="Εφέ 5">5</button>
+        </div>
+        <h3>Η σκηνή μου</h3>
+        <button class="secondary" id="custom"><svg aria-hidden="true"><use href="#plus"/></svg><b></b></button>
+      </div>
+      <h3>Λάμπες</h3>
+      <div id="list"></div>
+      <p id="help" hidden></p>
+      <div id="add" class="connectActions">
+        <button id="addBulb" class="secondary">Προσθήκη λάμπας</button>
+        <button id="showAll">Δεν τη βλέπω</button>
+      </div>
+      <button id="removeScene" class="danger" hidden>Διαγραφή της σκηνής μου</button>
+    </div>
+    <form id="edit" hidden>
+      <p id="question"></p>
+      <input id="nameInput" maxlength="28" aria-label="Όνομα λάμπας" autocomplete="off" required>
+      <div class="between"><button type="button" class="secondary" id="cancel">Άκυρο</button><button type="submit" class="primary" id="submit"></button></div>
+    </form>
+  </section>
+</div>
+<div role="status" aria-live="polite" id="notice"></div>
+<script id="protocol">
+"use strict";
+const BeeWi = (() => {
+  const service = "a8b3fff0-4834-4051-89d0-3de95cddd318";
+  const write = service.replace("fff0","fff1");
+  const read = service.replace("fff0","fff2");
+  const clamp = (n,lo,hi) => Math.min(hi,Math.max(lo,Number.isNaN(+n) ? lo : +n));
+  const integer = (n,lo,hi) => Math.round(clamp(n,lo,hi));
+  const byte = n => integer(n,0,255);
+  const codes = {power:0x10,tone:0x11,level:0x12,rgb:0x13,white:0x14,effect:0x17};
+
+  // UI brightness and effects are one-based. Tone uses the hardware scale.
+  function frame(kind,value) {
+    let data;
+    switch (kind) {
+      case "power": data = [value ? 1 : 0]; break;
+      case "tone": data = [integer(value,2,11)]; break;
+      case "level": data = [integer(value,1,10)+1]; break;
+      case "rgb": data = [byte(value[0]),byte(value[1]),byte(value[2])]; break;
+      case "white": data = [255,255,255]; break;
+      case "effect": data = [integer(value,1,5)+7]; break;
+      default: throw new Error("Unknown command");
+    }
+    return Uint8Array.of(0x55,codes[kind],...data,0x0d,0x0a);
+  }
+  function decode(value) {
+    const bytes = ArrayBuffer.isView(value)
+      ? new Uint8Array(value.buffer,value.byteOffset,value.byteLength) : new Uint8Array(value);
+    if (bytes.length < 5) throw new RangeError("Short state");
+    const tone = bytes[1] & 15, white = tone >= 2 && tone <= 11;
+    return {on:!!bytes[0],level:integer((bytes[1] >> 4)-1,1,10),
+      mode:white ? "white" : "color",tone:white ? tone : null,
+      rgb:Array.from(bytes.slice(2,5)),effect:null};
+  }
+  function hsvToRgb(h,s,v=1) {
+    h = Number.isFinite(h) ? ((h % 360)+360)%360 / 60 : 0;
+    s = clamp(s,0,1); v = clamp(v,0,1);
+    const c = v*s, x = c*(1-Math.abs(h%2-1));
+    return [[c,x,0],[x,c,0],[0,c,x],[0,x,c],[x,0,c],[c,0,x]][Math.floor(h)]
+      .map(n => byte((n+(v-c))*255));
+  }
+  function rgbToHsv(rgb) {
+    const [r,g,b] = rgb.map(n => byte(n)/255);
+    const v = Math.max(r,g,b), d = v-Math.min(r,g,b);
+    const h = !d ? 0 : v===r ? (g-b)/d : v===g ? (b-r)/d+2 : (r-g)/d+4;
+    return [(h*60+360)%360,v ? d/v : 0,v];
+  }
+  // Display approximation, with a neutral stop at tone 6.
+  function whiteRgb(tone) {
+    const t = clamp(tone,2,11);
+    const middle = [255,251,239], end = t<6 ? [173,207,255] : [255,175,86];
+    return middle.map((n,i) => byte(n+(end[i]-n)*Math.abs(t-6)/(t<6 ? 4 : 5)));
+  }
+  function luminance(rgb) {
+    const linear = rgb.map(channel => {
+      const s = byte(channel)/255;
+      return s<=.04045 ? s/12.92 : Math.pow((s+.055)/1.055,2.4);
+    });
+    return .2126*linear[0]+.7152*linear[1]+.0722*linear[2];
+  }
+  const foreground = rgb => luminance(rgb)>.179 ? "#000" : "#fff";
+  const scenes = [
+    {on:true,mode:"white",tone:6,level:10},
+    {on:true,mode:"white",tone:11,level:4},
+    {on:true,mode:"color",rgb:[255,94,0],level:2},
+    {on:true,mode:"color",rgb:[255,0,0],level:1}
+  ];
+  return {service,write,read,frame,decode,clamp,integer,hsvToRgb,rgbToHsv,whiteRgb,foreground,luminance,scenes};
+})();
+</script>
+<script id="transport">
+"use strict";
+const Lights = (() => {
+  const {service,write,read,frame,decode,integer} = BeeWi;
+  const empty = () => ({on:null,level:null,mode:null,tone:null,rgb:null,effect:null});
+  const wait = ms => new Promise(resolve => setTimeout(resolve,ms));
+  function apply(state,bytes) {
+    const n = bytes[2];
+    switch (bytes[1]) {
+      case 0x10: state.on = !!n; break;
+      case 0x11: state.tone = n; state.mode = "white"; break;
+      case 0x12: state.level = n-1; break;
+      case 0x13: state.rgb = Array.from(bytes.slice(2,5)); state.mode = "color"; break;
+      case 0x14: state.mode = "white"; break;
+      case 0x17: state.effect = n-7; state.mode = "effect"; break;
+    }
+  }
+  async function writeFrame(characteristic,bytes) {
+    if (typeof characteristic.writeValueWithResponse==="function") {
+      try { return await characteristic.writeValueWithResponse(bytes); }
+      catch (error) {
+        // Some bridges expose a stub. Never repeat an ambiguous network failure.
+        if (error?.name!=="NotSupportedError" || typeof characteristic.writeValue!=="function") throw error;
+      }
+    }
+    return characteristic.writeValue(bytes);
+  }
+
+  class WriteQueue {
+    constructor() {
+      this.pending = new Map();
+      this.active = null;
+      this.confirmed = empty();
+    }
+    get state() {
+      const view = {...this.confirmed};
+      if (this.active) apply(view,this.active.bytes);
+      for (const bytes of this.pending.values()) apply(view,bytes);
+      return view;
+    }
+    put(kind,value) {
+      const bytes = frame(kind,value);
+      // A newer mode supersedes the whole pending mode transition, including its tone.
+      if (["white","rgb","effect"].includes(kind)) {
+        for (const key of ["white","tone","rgb","effect"]) {
+          if (key!==kind) this.pending.delete(key);
+        }
+      }
+      // Map replacement keeps the slots of independent commands in FIFO order.
+      this.pending.set(kind,bytes);
+    }
+    async next(characteristic,operation) {
+      if (this.active || !this.pending.size) return;
+      const [kind,bytes] = this.pending.entries().next().value;
+      this.pending.delete(kind);
+      // Do this at dispatch. Crossing the starting level during a drag must
+      // not move the brightness slot behind a pending colour change.
+      if (kind==="level" && this.confirmed.level===bytes[2]-1) return;
+      this.active = {kind,bytes};
+      try {
+        await operation(() => writeFrame(characteristic,bytes));
+        apply(this.confirmed,bytes);
+      } catch (error) {
+        const newerMode = ["white","rgb","effect","tone"].includes(kind) &&
+          ["white","rgb","effect"].some(key => this.pending.has(key));
+        if (!newerMode && !this.pending.has(kind)) {
+          this.pending = new Map([[kind,bytes],...this.pending]);
+        }
+        throw error;
+      } finally {
+        this.active = null;
+      }
+    }
+  }
+
+  // This worker owns discovery, reads and writes for exactly one device.
+  class Bulb {
+    constructor(device,name,changed,options={}) {
+      this.device = device;
+      this.name = name;
+      this.changed = changed;
+      this.queue = new WriteQueue();
+      this.phase = "offline";
+      this.attempts = 0;
+      this.delays = options.delays || [900,2200,5000];
+      this.timeout = options.timeout || 4500;
+      this.disconnected = () => {
+        if (this.disposed || this.device.gatt.connected || this.phase==="retry" || this.phase==="offline") return;
+        if (this.cancel) this.cancel(new Error("Disconnected"));
+        else if (!this.busy) this.failed();
+      };
+      device.addEventListener("gattserverdisconnected",this.disconnected);
+    }
+    get ready() { return this.phase==="live" || this.phase==="blind"; }
+    get state() { return this.ready ? this.queue.state : empty(); }
+    operation(start,ms=this.timeout) {
+      return new Promise((resolve,reject) => {
+        let settled = false;
+        const finish = (fn,result) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          this.cancel = null;
+          fn(result);
+        };
+        const timer = setTimeout(() => finish(reject,new Error("Timeout")),ms);
+        this.cancel = error => finish(reject,error);
+        try {
+          Promise.resolve(start()).then(value => finish(resolve,value),this.cancel);
+        } catch (error) { this.cancel(error); }
+      });
+    }
+    refresh() {
+      if (this.disposed) return;
+      clearTimeout(this.timer);
+      this.attempts = 0;
+      this.skipRead = false;
+      this.begin();
+    }
+    begin() {
+      this.needsRead = true;
+      this.phase = "connecting";
+      this.changed();
+      this.run();
+    }
+    async sync() {
+      const gatt = this.device.gatt;
+      const server = gatt.connected ? gatt : await this.operation(() => gatt.connect(),12000);
+      const primary = await this.operation(() => server.getPrimaryService(service));
+      this.writer = await this.operation(() => primary.getCharacteristic(write));
+      this.queue.confirmed = empty();
+      this.readable = false;
+      if (!this.skipRead) {
+        try {
+          const reader = await this.operation(() => primary.getCharacteristic(read));
+          const value = await this.operation(() => reader.readValue());
+          this.queue.confirmed = decode(value);
+          this.readable = true;
+        } catch (error) {
+          if (!gatt.connected || this.disposed) throw error;
+          // A hung read may still own the GATT channel. Reopen before writing.
+          if (error?.message==="Timeout") { this.skipRead = true; throw error; }
+        }
+      }
+      if (!gatt.connected || this.disposed) throw new Error("Disconnected");
+      const q = this.queue;
+      // A white-mode write may have succeeded before the link dropped.
+      if (q.pending.has("tone") && !q.pending.has("white") && q.confirmed.mode!=="white") {
+        q.pending = new Map([["white",frame("white")],...q.pending]);
+      }
+      if (!this.needsRead) this.phase = this.readable ? "live" : "blind";
+      this.changed();
+    }
+    async run() {
+      if (this.busy || this.disposed) return;
+      this.busy = true;
+      try {
+        while (!this.disposed) {
+          if (this.needsRead) {
+            this.needsRead = false;
+            await this.sync();
+          } else if (this.queue.pending.size) {
+            await this.queue.next(this.writer,start => this.operation(start));
+          } else break;
+          if (!this.device.gatt.connected) throw new Error("Disconnected");
+        }
+        this.attempts = 0;
+      } catch {
+        if (!this.disposed) this.failed();
+      } finally {
+        this.busy = false;
+      }
+    }
+    failed() {
+      this.writer = null;
+      this.queue.confirmed = empty();
+      const retry = this.attempts < this.delays.length;
+      this.phase = retry ? "retry" : "offline";
+      // Never start a second operation on a channel whose last call timed out.
+      try { this.device.gatt.disconnect(); } catch {}
+      if (retry) this.timer = setTimeout(() => this.begin(),this.delays[this.attempts++]);
+      this.changed();
+    }
+    set(change,continuingGesture=false) {
+      // Only a gesture that started while connected can update queued intent
+      // during backoff. A new gesture targets the currently available bulbs.
+      if (this.disposed || (!this.ready && (!continuingGesture || this.phase==="offline"))) return;
+      const q = this.queue, before = q.state;
+      if (change.on===true && before.on!==true) q.put("power",true);
+      if (change.mode==="white" || change.tone!=null) {
+        if (before.mode!=="white") q.put("white");
+        const tone = integer(change.tone ?? before.tone ?? 6,2,11);
+        if (before.mode!=="white" || before.tone!==tone) q.put("tone",tone);
+      } else if (change.mode==="color" || change.rgb) {
+        const rgb = change.rgb || [255,140,38];
+        if (before.mode!=="color" || String(before.rgb)!==String(rgb)) q.put("rgb",rgb);
+      } else if (change.effect!=null) {
+        if (before.mode!=="effect" || before.effect!==change.effect) q.put("effect",change.effect);
+      }
+      if (change.level!=null && before.level!==change.level) q.put("level",change.level);
+      if (change.on===false && before.on!==false) q.put("power",false);
+      if (this.ready) this.run();
+      this.changed();
+    }
+    dispose() {
+      this.disposed = true;
+      clearTimeout(this.timer);
+      this.device.removeEventListener("gattserverdisconnected",this.disconnected);
+      if (this.cancel) this.cancel(new Error("Forgotten"));
+      try { this.device.gatt.disconnect(); } catch {}
+    }
+  }
+
+  function simulated(id,name) {
+    const state = {on:true,level:7,mode:"white",tone:9,rgb:[255,140,38]};
+    const device = new EventTarget();
+    const latency = () => wait(45+Math.random()*65);
+    const characteristic = {
+      async readValue() {
+        await latency();
+        const tone = state.mode==="white" ? state.tone : 0;
+        return new DataView(Uint8Array.of(+state.on,((state.level+1)<<4)|tone,...state.rgb).buffer);
+      },
+      async writeValueWithResponse(bytes) { await latency(); apply(state,bytes); }
+    };
+    const primary = {async getCharacteristic(uuid) {
+      if (uuid!==read && uuid!==write) throw new Error("Characteristic");
+      return characteristic;
+    }};
+    const gatt = {
+      connected:false,
+      async connect() { await latency(); this.connected = true; return this; },
+      disconnect() { this.connected = false; device.dispatchEvent(new Event("gattserverdisconnected")); },
+      async getPrimaryService(uuid) {
+        if (uuid!==service) throw new Error("Service");
+        return primary;
+      }
+    };
+    return Object.assign(device,{id,name,gatt});
+  }
+  return {Bulb,WriteQueue,simulated};
+})();
+</script>
+<script id="app">
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const all = selector => Array.from(document.querySelectorAll(selector));
+  const {clamp,integer,hsvToRgb,rgbToHsv,whiteRgb,foreground,scenes} = BeeWi;
+  const demo = new URLSearchParams(location.search).get("demo")==="1";
+  if (!CSS.supports("height","100dvh")) {
+    const fit = () => document.documentElement.style.setProperty("--height",window.innerHeight+"px");
+    fit();
+    window.addEventListener("resize",fit);
+  }
+  const bulbs = new Map(), storageKey = demo ? "fota.demo.1" : "fota.1";
+  const trouble = "Ενεργοποίησε το Bluetooth, πλησίασε τη λάμπα και κλείσε άλλες εφαρμογές που τη χειρίζονται.";
+  const unsupported = "Χρειάζεσαι Web Bluetooth. Άνοιξε τη σελίδα μέσω HTTPS στο Bluefy, στο Safari με επέκταση Web Bluetooth ή στο Chrome σε Mac.";
+  const prefix = id => "id:"+id;
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
+  const names = new Map(Object.entries(saved.names || {}));
+  const forgotten = new Set(Array.isArray(saved.forgotten) ? saved.forgotten : []);
+  let custom = saved.scene || null;
+  let selected = null, panel = null, choosing = false, batch = false, inspecting = false;
+  let noticeTimer, editAction, editBulb, displayed, pointer = null, picked = null;
+
+  function notify(message) {
+    clearTimeout(noticeTimer);
+    $("notice").textContent = message;
+    noticeTimer = setTimeout(() => { $("notice").textContent = ""; },4400);
+  }
+  function persist(message) {
+    try {
+      localStorage.setItem(storageKey,JSON.stringify({names:Object.fromEntries(names),forgotten:[...forgotten],scene:custom}));
+      if (message) notify(message);
+    } catch { notify("Η αλλαγή ισχύει μόνο όσο είναι ανοιχτή η σελίδα."); }
+  }
+  function bluetooth() {
+    try { return navigator.bluetooth && typeof navigator.bluetooth.requestDevice==="function" ? navigator.bluetooth : null; }
+    catch { return null; }
+  }
+  const devices = () => Array.from(bulbs.values());
+  const targets = () => selected===null ? devices() : [bulbs.get(selected)].filter(Boolean);
+  const available = () => targets().filter(b => b.ready);
+  function statusOf(b) {
+    switch (b.phase) {
+      case "connecting": return "Σύνδεση…";
+      case "live": return "Συνδεδεμένη";
+      case "blind": return "Μόνο αποστολή";
+      case "retry": return "Νέα προσπάθεια…";
+      default: return "Εκτός σύνδεσης";
+    }
+  }
+  function statusText(group) {
+    if (group.length===1) return statusOf(group[0]);
+    const n = group.filter(b => b.ready).length;
+    if (n===0 && group.some(b => b.phase!=="offline")) return "Σύνδεση…";
+    if (n===group.length && group.some(b => b.phase==="blind")) return "Χωρίς πλήρη ένδειξη";
+    return n+" από "+group.length+" σε σύνδεση";
+  }
+  function changed() {
+    if (batch) return;
+    if (pointer && !pointer.ids.some(id => bulbs.get(id)?.ready)) pointer = null;
+    render();
+    if (!$("overlay").hidden && !$("manager").hidden) refreshList();
+  }
+  function register(device) {
+    if (!device || !device.gatt || !device.id) { notify("Διάλεξε λάμπα BeeWi SmartLite."); return; }
+    if (bulbs.has(device.id)) {
+      bulbs.get(device.id).refresh();
+      return;
+    }
+    const key = prefix(device.id);
+    const base = device.name || "Λάμπα";
+    let name = names.get(key) || base, n = 1;
+    while (devices().some(b => b.name===name)) name = base+" "+(++n);
+    const bulb = new Lights.Bulb(device,name,changed);
+    bulbs.set(device.id,bulb);
+    forgotten.delete(key);
+    names.set(key,name);
+    bulb.refresh();
+  }
+  async function restore() {
+    const bt = bluetooth();
+    if (!bt || typeof bt.getDevices!=="function" || inspecting) { render(); return; }
+    inspecting = true;
+    try {
+      const known = await bt.getDevices();
+      for (const device of known) {
+        if (!forgotten.has(prefix(device.id)) && !bulbs.has(device.id)) register(device);
+      }
+    } catch { /* The manual picker is always available. */ }
+    finally { inspecting = false; render(); }
+  }
+  async function choose(any) {
+    if (choosing) return;
+    const bt = bluetooth(); // Some extensions inject only after document startup.
+    if (!bt) { render(); notify(unsupported); return; }
+    choosing = true;
+    render();
+    try {
+      const device = await bt.requestDevice(any
+        ? {acceptAllDevices:true,optionalServices:[BeeWi.service]}
+        : {filters:[{services:[BeeWi.service]}]});
+      if (!$("overlay").hidden) closeSheet();
+      selected = device.id;
+      panel = picked = null;
+      register(device);
+      if (!bulbs.has(selected)) selected = null;
+      else persist();
+    } catch (error) {
+      notify(error.name==="NotFoundError" ? "Δοκίμασε ξανά ή πάτησε «Δεν τη βλέπω»." : trouble);
+    } finally { choosing = false; render(); }
+  }
+  function send(change) {
+    const group = pointer ? pointer.ids.map(id => bulbs.get(id)).filter(Boolean) : available();
+    batch = true;
+    try { for (const bulb of group) bulb.set(change,!!pointer); }
+    finally { batch = false; render(); }
+  }
+  function snapshot(s) {
+    if (s.on===null || !s.level || !s.mode) return null;
+    const base = {on:s.on,level:s.level,mode:s.mode};
+    if (s.mode==="white") return {...base,tone:s.tone};
+    if (s.mode==="color") return {...base,rgb:s.rgb};
+    return {...base,effect:s.effect};
+  }
+  const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
+  const slab = $("slab"), tone = $("tone"), spectrum = $("spectrum");
+  const lit = slab.firstElementChild.cloneNode(true);
+  lit.classList.add("lit");
+  slab.appendChild(lit);
+  const digits = all(".face strong"), modes = all("[data-panel]"), effects = all("#effects button"), sceneKeys = [...all(".scene:not(#more)"),$("custom")];
+  function text(el,value) { if (el.textContent!==value) el.textContent = value; }
+  function slider(el,value,label) {
+    el.setAttribute("aria-valuenow",String(value));
+    el.setAttribute("aria-valuetext",label);
+  }
+  function render() {
+    const group = targets(), online = available(), first = online[0];
+    if (first!==displayed) {
+      displayed = first;
+      if (!pointer) panel = picked = null;
+    }
+    const supported = demo || !!bluetooth();
+    $("target").hidden = !bulbs.size;
+    $("alternate").hidden = !!first;
+    $("controller").hidden = !first;
+    for (const id of ["connect","fallback","addBulb","showAll"]) $(id).disabled = choosing;
+    if (group.length) {
+      text($("name"),selected===null ? "Όλα" : group[0].name);
+      text($("status"),statusText(group));
+      $("target").style.setProperty("--dot",online.length===group.length && group.every(b => b.phase==="live")
+        ? "#95dab3" : online.length ? "#ffcc7b" : "#b9bbc1");
+    }
+    if (!first) {
+      $("room").style.opacity = "0";
+      const pending = group.some(b => b.phase==="connecting" || b.phase==="retry");
+      $("actions").hidden = !!group.length || demo;
+      $("retry").hidden = !group.length || pending;
+      $("tryDemo").hidden = supported;
+      text($("heading"),pending ? "Σύνδεση…" : group.length ? "Εκτός σύνδεσης" :
+        demo ? "Δοκιμή χωρίς λάμπα" : supported ? "Σύνδεσε τη λάμπα σου" : "Χρειάζεται Web Bluetooth");
+      text($("guide"),pending ? "Κράτησε τη λάμπα κοντά σου." : group.length ? trouble :
+        demo ? "Πάτησε για να επαναφέρεις τις δύο λάμπες." : !supported ? unsupported :
+        "Άναψε τη λάμπα από τον διακόπτη και επίλεξέ τη στη λίστα Bluetooth.");
+      $("resetDemo").hidden = !demo || !!group.length;
+      return;
+    }
+    $("room").style.removeProperty("opacity");
+    const s = first.state;
+    const visible = panel || (s.mode==="color" || s.mode==="effect" ? "color" : "white");
+    const on = s.on===true, percent = on && s.level ? s.level*10 : 0;
+    const rgb = s.mode==="color" ? s.rgb : s.mode==="white" ? whiteRgb(s.tone ?? 6) : [221,222,225];
+    const root = document.documentElement.style;
+    root.setProperty("--light",rgb.join(","));
+    root.setProperty("--contrast",foreground(rgb));
+    root.setProperty("--intensity",String(percent*.0044));
+    slab.style.setProperty("--cut",(100-percent)+"%");
+    const value = s.on===false ? "0" : percent ? String(percent) : "";
+    for (const el of digits) {
+      if (el.dataset.value===value) continue;
+      el.dataset.value = value;
+      el.textContent = value;
+      if (value) {
+        const small = document.createElement("small");
+        small.textContent = "%";
+        el.appendChild(small);
+      }
+    }
+    slider(slab,percent,s.on===false ? "Σβηστό" : percent ? percent+"%" : "Άγνωστη φωτεινότητα");
+    const different = online.some(b => !same(snapshot(b.state),snapshot(s)));
+    const action = online.every(b => b.state.on===true) ? "σβήσιμο" : "άναμμα";
+    text($("hint"),on && s.mode==="effect" ? "Παίζει το Εφέ "+s.effect : different ? "Ένδειξη από "+first.name : s.on===null ? "Πάτησε για άναμμα" :
+      on && !s.level ? "Αναμμένο. Σύρε για ένταση." :
+      "Πάτησε για "+action+" ή σύρε για ένταση");
+    modes.forEach(button => button.setAttribute("aria-pressed",String(s.mode!=="effect" && visible===button.dataset.panel)));
+    $("white").hidden = visible!=="white";
+    spectrum.hidden = visible!=="color";
+    const t = s.tone ?? 6;
+    const toneName = t<=4 ? "Ψυχρό" : t<=7 ? "Ουδέτερο" : "Θερμό";
+    slider(tone,t,s.tone===null ? "Άγνωστος τόνος" : toneName+", "+(t-1)+" από 10");
+    tone.firstElementChild.hidden = s.tone===null;
+    const ratio = (t-2)/9;
+    tone.firstElementChild.style.left = "calc("+ratio*100+"% + "+(15-30*ratio)+"px)";
+    const [h,sat] = picked || rgbToHsv(s.rgb || [255,140,38]);
+    slider(spectrum,Math.round(h),"Απόχρωση "+Math.round(h)+"°, κορεσμός "+Math.round(sat*100)+"%");
+    const knob = spectrum.firstElementChild;
+    knob.style.left = "clamp(16px,"+(h/3.6)+"%,calc(100% - 16px))";
+    knob.style.top = "clamp(16px,"+((1-sat)*100)+"%,calc(100% - 16px))";
+    knob.style.background = "rgb("+hsvToRgb(h,sat).join(",")+")";
+    effects.forEach((button,i) => button.setAttribute("aria-pressed",String(s.mode==="effect" && s.effect===i+1)));
+    const key = $("custom");
+    key.toggleAttribute("data-saved",!!custom);
+    key.querySelector("use").setAttribute("href",custom ? "#star" : "#plus");
+    text(key.querySelector("b"),custom ? "Άναψε τη σκηνή μου" : "Αποθήκευση του τωρινού φωτισμού");
+    sceneKeys.forEach((button,i) => {
+      const scene = i===4 ? custom : scenes[i];
+      button.setAttribute("aria-current",String(!!scene && !different && same(snapshot(s),scene)));
+    });
+  }
+
+  function toggle() { send({on:!available().every(b => b.state.on===true)}); }
+  function level(n) { send({on:true,level:integer(n,1,10)}); }
+  function step(delta) {
+    const b = available()[0];
+    if (b) level((b.state.on===false ? 0 : b.state.level ?? 5)+delta);
+  }
+  function setColor(h,sat) {
+    panel = "color";
+    picked = [clamp(h,0,360),clamp(sat,0,1)];
+    send({on:true,rgb:hsvToRgb(...picked)});
+  }
+  function setTone(t) {
+    panel = "white";
+    send({on:true,tone:integer(t,2,11)});
+  }
+  function track(el,move,tap) {
+    function sample(e) {
+      if (!pointer || e.pointerId!==pointer.id || pointer.el!==el) return;
+      const p = pointer;
+      if (!p.moved && Math.hypot(e.clientX-p.x,e.clientY-p.y)>=7) p.moved = true;
+      if (tap && !p.moved) return;
+      const rect = p.rect;
+      move(clamp((e.clientX-rect.left)/rect.width,0,1),clamp((e.clientY-rect.top)/rect.height,0,1));
+    }
+    el.addEventListener("pointerdown",e => {
+      if (pointer || e.button!==0 || e.isPrimary===false) return;
+      e.preventDefault();
+      pointer = {id:e.pointerId,x:e.clientX,y:e.clientY,el,rect:el.getBoundingClientRect(),
+        moved:false,ids:available().map(b => b.device.id)};
+      el.setPointerCapture(e.pointerId);
+      sample(e);
+    });
+    el.addEventListener("pointermove",sample);
+    el.addEventListener("pointerup",e => {
+      if (!pointer || pointer.id!==e.pointerId || pointer.el!==el) return;
+      sample(e); // The last coordinate need not have appeared in pointermove.
+      if (pointer && tap && !pointer.moved) tap();
+      pointer = null;
+    });
+    const cancel = e => {
+      if (pointer && pointer.el===el && pointer.id===e.pointerId) pointer = null;
+    };
+    el.addEventListener("pointercancel",cancel);
+    el.addEventListener("lostpointercapture",cancel);
+  }
+  track(slab,(_,y) => level(10-Math.floor(y*10)),toggle);
+  track(tone,x => setTone(2+x*9));
+  track(spectrum,(x,y) => setColor(360*x,1-y));
+  $("down").onclick = () => step(-1);
+  $("up").onclick = () => step(1);
+  slab.addEventListener("click",e => { if (e.detail===0 && !e.pointerType) toggle(); });
+  function keyboard(el,keys) {
+    el.addEventListener("keydown",e => {
+      if (Object.prototype.hasOwnProperty.call(keys,e.key)) {
+        e.preventDefault();
+        if (!e.repeat || (e.key!==" " && e.key!=="Enter")) keys[e.key]();
+      }
+    });
+  }
+  keyboard(slab,{ArrowUp:() => step(1),ArrowRight:() => step(1),ArrowDown:() => step(-1),
+    ArrowLeft:() => step(-1),Home:() => level(1),End:() => level(10)," ":toggle,Enter:toggle});
+  const toneStep = n => setTone((available()[0].state.tone ?? 6)+n);
+  keyboard(tone,{ArrowUp:() => toneStep(1),ArrowRight:() => toneStep(1),ArrowDown:() => toneStep(-1),
+    ArrowLeft:() => toneStep(-1),Home:() => setTone(2),End:() => setTone(11)});
+  function colorStep(dh,ds) {
+    const [h,sat] = picked || rgbToHsv(available()[0].state.rgb || [255,140,38]);
+    setColor(h+dh,sat+ds);
+  }
+  keyboard(spectrum,{ArrowRight:() => colorStep(3,0),ArrowLeft:() => colorStep(-3,0),
+    ArrowUp:() => colorStep(0,.05),ArrowDown:() => colorStep(0,-.05),
+    Home:() => colorStep(-360,0),End:() => colorStep(360,0)});
+  modes.forEach(button => button.onclick = () => {
+    panel = button.dataset.panel;
+    const s = available()[0].state;
+    if (panel==="white") setTone(s.tone ?? 6);
+    else if (panel==="color") {
+      const rgb = s.rgb && s.rgb.some(Boolean) ? s.rgb : [255,140,38];
+      picked = rgbToHsv(rgb).slice(0,2);
+      send({on:true,rgb});
+    }
+  });
+  effects.forEach((button,i) => button.onclick = () => { panel = picked = null; send({on:true,effect:i+1}); });
+  sceneKeys.forEach((button,i) => button.onclick = () => {
+    if (i===4 && !custom) {
+      const online = available();
+      const scene = snapshot(online[0].state);
+      if (!scene) { notify("Ρύθμισε πρώτα τη φωτεινότητα και το φως."); return; }
+      if (!online.every(b => same(snapshot(b.state),scene))) { notify("Επίλεξε μία λάμπα για αποθήκευση."); return; }
+      custom = scene;
+      persist("Αποθηκεύτηκε.");
+      render();
+      $("removeScene").hidden = false;
+    } else {
+      const scene = i===4 ? custom : scenes[i];
+      panel = scene.mode==="effect" ? null : scene.mode;
+      picked = null;
+      send(scene);
+    }
+  });
+
+  function actionButton(label,action,icon) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.onclick = action;
+    if (icon) {
+      button.setAttribute("aria-label",label);
+      const svg = document.createElementNS("http://www.w3.org/2000/svg","svg");
+      const use = document.createElementNS(svg.namespaceURI,"use");
+      svg.setAttribute("aria-hidden","true");
+      use.setAttribute("href","#"+icon);
+      svg.appendChild(use);
+      button.appendChild(svg);
+    } else button.textContent = label;
+    return button;
+  }
+  function refreshList() {
+    $("extras").hidden = !available().length;
+    const list = $("list");
+    const focus = Array.from(list.querySelectorAll("button")).indexOf(document.activeElement);
+    list.textContent = "";
+    for (const bulb of [null,...devices()]) {
+      const row = document.createElement("div");
+      row.className = "row";
+      const id = bulb ? bulb.device.id : null;
+      const button = actionButton("",() => {
+        selected = id;
+        panel = picked = null;
+        closeSheet();
+        render();
+      });
+      button.className = "summary";
+      button.setAttribute("aria-pressed",String(id===selected));
+      const title = document.createElement("b"), detail = document.createElement("small");
+      title.textContent = bulb ? bulb.name : "Όλα";
+      detail.textContent = bulb ? statusOf(bulb) : statusText(devices());
+      button.append(title,detail);
+      row.appendChild(button);
+      if (bulb) {
+        if (bulb.phase==="offline") {
+          row.appendChild(actionButton("Επανασύνδεση",() => bulb.refresh()));
+        }
+        row.appendChild(actionButton("Μετονομασία "+bulb.name,() => edit("rename",bulb),"pencil"));
+        row.appendChild(actionButton("Αφαίρεση "+bulb.name,() => edit("forget",bulb),"trash"));
+      }
+      list.appendChild(row);
+    }
+    const offline = devices().some(b => b.phase==="offline" || b.phase==="retry");
+    const blind = devices().some(b => b.phase==="blind");
+    $("help").hidden = !offline && !blind;
+    text($("help"),offline ? trouble : "Χωρίς ανάγνωση κατάστασης βλέπεις μόνο τις δικές σου ρυθμίσεις.");
+    $("removeScene").hidden = !custom;
+    $("add").hidden = demo;
+    if (focus>=0) (list.querySelectorAll("button")[focus] || $("close")).focus();
+  }
+  function manage() {
+    pointer = null;
+    $("overlay").hidden = $("manager").hidden = false;
+    $("frame").setAttribute("aria-hidden","true");
+    $("edit").hidden = true;
+    text($("sheetTitle"),"Περισσότερα");
+    refreshList();
+    $("close").focus();
+  }
+  function closeSheet() {
+    $("overlay").hidden = true;
+    $("frame").removeAttribute("aria-hidden");
+    ($("target").hidden ? demo ? $("resetDemo") : $("connect") : $("target")).focus();
+  }
+  function edit(action,bulb) {
+    editAction = action;
+    editBulb = bulb;
+    const rename = action==="rename";
+    $("manager").hidden = true;
+    $("edit").hidden = false;
+    text($("sheetTitle"),rename ? "Όνομα λάμπας" : action==="forget" ? "Αφαίρεση λάμπας" : "Διαγραφή σκηνής");
+    text($("question"),rename ? "Πώς θέλεις να εμφανίζεται η λάμπα;" : action==="forget" ?
+      "Να αφαιρεθεί η λάμπα «"+bulb.name+"» από τα Φώτα;" : "Να διαγραφεί η σκηνή σου;");
+    text($("submit"),rename ? "Αποθήκευση" : action==="forget" ? "Αφαίρεση" : "Διαγραφή");
+    const input = $("nameInput");
+    input.disabled = input.hidden = !rename;
+    input.value = rename ? bulb.name : "";
+    if (rename) { input.focus(); input.select(); } else $("cancel").focus();
+  }
+  $("edit").onsubmit = e => {
+    e.preventDefault();
+    if (editAction==="scene") custom = null;
+    else {
+      const key = prefix(editBulb.device.id);
+      if (editAction==="rename") {
+        const name = $("nameInput").value.trim();
+        if (!name) { $("nameInput").focus(); return; }
+        editBulb.name = name;
+        names.set(key,name);
+      } else {
+        const device = editBulb.device;
+        editBulb.dispose();
+        bulbs.delete(device.id);
+        forgotten.add(key);
+        names.delete(key);
+        if (selected===device.id) selected = null;
+        panel = picked = null;
+        if (typeof device.forget==="function") {
+          try { Promise.resolve(device.forget()).catch(() => {}); } catch {}
+        }
+      }
+    }
+    persist();
+    render();
+    closeSheet();
+  };
+  $("overlay").addEventListener("keydown",e => {
+    if (e.key==="Escape") { if ($("edit").hidden) closeSheet(); else manage(); }
+    if (e.key!=="Tab") return;
+    const links = all("#sheet button,#sheet input").filter(el => !el.disabled && el.getClientRects().length);
+    const first = links[0], last = links[links.length-1];
+    if (e.shiftKey && document.activeElement===first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement===last) { e.preventDefault(); first.focus(); }
+  });
+  $("overlay").onclick = e => { if (e.target===$("overlay")) closeSheet(); };
+  $("target").onclick = $("more").onclick = $("cancel").onclick = manage;
+  $("close").onclick = closeSheet;
+  $("removeScene").onclick = () => edit("scene");
+  $("connect").onclick = $("addBulb").onclick = () => choose(false);
+  $("fallback").onclick = $("showAll").onclick = () => choose(true);
+  $("retry").onclick = () => { for (const bulb of targets()) bulb.refresh(); };
+  function loadDemo() {
+    for (const [id,name] of [["one","Σαλόνι"],["two","Γραφείο"]]) {
+      if (!forgotten.has(prefix(id))) register(Lights.simulated(id,name));
+    }
+    render();
+  }
+  $("demo").hidden = !demo;
+  $("resetDemo").onclick = () => { forgotten.clear(); persist(); loadDemo(); };
+  document.addEventListener("visibilitychange",() => {
+    pointer = null;
+    if (document.visibilityState!=="visible") return;
+    panel = picked = null;
+    for (const bulb of devices()) bulb.refresh();
+    if (!demo) restore();
+  });
+  if (demo) loadDemo();
+  else { render(); restore(); }
+})();
+</script>
+</body>
+</html>
