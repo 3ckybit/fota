@@ -74,12 +74,24 @@ h1 { font-size:26px; letter-spacing:-.045em; font-weight:650 }
 .caption { color:var(--muted); text-align:center; font-size:13px; line-height:18px }
 #hint { border-radius:15px; padding:2px 10px; background:#161719; color:#e4e4e5;
   white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis }
+#running { display:flex; align-items:center; gap:10px; padding-left:12px; border-radius:15px;
+  background:#161719; font-size:14px; font-variant-numeric:tabular-nums }
+#stop { padding:0 12px; background:var(--key) }
 #controls { display:grid; gap:var(--space); min-width:0 }
 .segment,#effects,#scenes { display:flex; align-items:center; justify-content:space-between }
 .segment { background:#252629; border-radius:19px; padding:4px; gap:3px }
 .segment button { flex:1; font-size:15px }
 button[aria-pressed=true],.primary { background:var(--ink); color:#17181b }
-#panels { display:grid; height:clamp(66px,10.5vh,105px); align-items:center }
+#panels { display:grid; grid-template-columns:minmax(0,1fr); height:clamp(66px,10.5vh,105px); align-items:center }
+#moods { display:flex; overflow-x:auto; gap:8px; height:100%; align-items:center;
+  scroll-snap-type:x proximity; scrollbar-width:none; overscroll-behavior-x:contain }
+#moods::-webkit-scrollbar { display:none }
+#moods button { flex:0 0 calc(30% - 7px); height:min(100%,76px); flex-direction:column;
+  gap:4px; font-size:13px; scroll-snap-align:start }
+#moods button[aria-pressed=false] { background:var(--key) }
+#moods button:focus-visible { outline-offset:-3px }
+#moods button:before { content:""; width:32px; height:17px; border-radius:12px;
+  background:linear-gradient(110deg,var(--swatch)); box-shadow:inset 0 0 0 1px #0002 }
 #white { display:flex; align-items:center; gap:12px; padding:0 5px; color:#e8e8ea }
 #tone { flex:1; height:48px; border-radius:24px; cursor:ew-resize;
   background:linear-gradient(90deg,#adcfff,#fffbef 44.444%,#ffaf56) }
@@ -116,6 +128,30 @@ p { color:var(--muted); line-height:1.45; font-size:15px }
   background:#1a1b1e; padding:18px 20px max(20px,env(safe-area-inset-bottom)); border-radius:28px 28px 0 0 }
 #sheet .connectActions,#sheet p,#removeScene { margin-top:14px }
 #sheet button { font-size:15px }
+#bulbTimers { padding:4px 0 16px; border-bottom:1px solid #ffffff26 }
+#alarmTitle { margin:0 0 8px; color:var(--ink); font-size:17px }
+#bulbTimers input { min-width:0; width:100%; min-height:48px; border-radius:14px; padding:6px 10px;
+  background:#303135; font-variant-numeric:tabular-nums; text-align:center }
+#alarmTime { flex:1; font-size:21px; font-weight:550 }
+#bulbTimers .primary { min-height:48px }
+#sheet #bulbTimers p,#sheet #timerResult { font-size:13px; margin-top:7px; overflow-wrap:anywhere }
+#sheet #bulbTimers #slotText { color:var(--ink); font-size:15px; font-variant-numeric:tabular-nums; white-space:pre-line }
+#slotText { flex:1 }
+#slotSource { font-size:12px; color:var(--muted); overflow-wrap:anywhere }
+#clearSchedule { padding:0 10px; margin-top:8px }
+#bulbTimers summary { cursor:pointer; padding:12px 0; min-height:46px; font-size:15px; font-weight:550 }
+#scheduleFields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+#scheduleFields label { color:var(--muted); font-size:13px }
+#scheduleFields input { display:block; margin-top:4px; font-size:16px; color:var(--ink) }
+#setSchedule,#sleep { width:100% }
+#setSchedule { margin:8px 0 12px }
+#sheet #timerResult { color:#ffe3b4; white-space:pre-line }
+#timerResult:empty { display:none }
+#timers button { flex:auto; padding:0 4px; font-size:14px }
+#duration { margin-top:8px }
+#minutes { flex:1 }
+#start { min-height:52px }
+#sheet #keepOpen { margin-top:7px; font-size:13px }
 #sheet .secondary { background:#303135 }
 #list { display:grid }
 .row { border-bottom:1px solid #ffffff24; padding:7px 0; display:flex; align-items:center; gap:4px }
@@ -129,7 +165,8 @@ p { color:var(--muted); line-height:1.45; font-size:15px }
 #edit .between button { flex:1 }
 #notice { position:fixed; top:max(12px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
   z-index:3; width:max-content; max-width:90%; padding:12px 16px; background:#fafaf7; color:#151618;
-  border-radius:15px; font-size:14px; box-shadow:0 5px 20px #0004; pointer-events:none }
+  border-radius:15px; font-size:14px; box-shadow:0 5px 20px #0004; pointer-events:none;
+  white-space:pre-line; overflow-wrap:anywhere }
 #notice:empty { display:none }
 @media (min-width:760px) and (min-height:480px) {
   :root { --origin:27% 50%; --space:clamp(18px,3.3vh,36px) }
@@ -205,11 +242,17 @@ p { color:var(--muted); line-height:1.45; font-size:15px }
         <button class="step" id="up" aria-label="Περισσότερο φως"><svg aria-hidden="true"><use href="#sun"/></svg></button>
       </div>
       <div id="hint" class="caption"></div>
+      <div id="running" hidden>
+        <span id="programme" role="status" aria-live="polite"></span>
+        <span id="remaining" role="timer" aria-live="off"></span>
+        <button id="stop">Διακοπή</button>
+      </div>
     </div>
     <div id="controls">
       <div class="segment" role="group" aria-label="Λειτουργία">
         <button data-panel="white">Λευκό</button>
         <button data-panel="color">Χρώμα</button>
+        <button data-panel="moods">Διάθεση</button>
       </div>
       <div id="panels">
         <div id="white">
@@ -219,6 +262,15 @@ p { color:var(--muted); line-height:1.45; font-size:15px }
         </div>
         <div id="spectrum" hidden role="slider" tabindex="0" aria-label="Απόχρωση και κορεσμός" aria-valuemin="0" aria-valuemax="360" aria-valuenow="0" aria-describedby="colorHelp"><div class="knob"></div></div>
         <span class="sr" id="colorHelp">Αριστερά και δεξιά για απόχρωση, πάνω και κάτω για κορεσμό.</span>
+        <div id="moods" hidden role="group" aria-label="Διάθεση">
+          <button data-mood="calm" style="--swatch:#56d5c7,#6395ff">Ήρεμα</button>
+          <button data-mood="candle" style="--swatch:#ff6712,#ffbf5b">Ζεστασιά</button>
+          <button data-mood="romance" style="--swatch:#ff7091,#ae153f,#ff9b30">Ρομαντικά</button>
+          <button data-mood="happy" style="--swatch:#ffdc47,#ff785c,#32dbcd">Χαρούμενα</button>
+          <button data-mood="focus" style="--swatch:#bcdcff,#fffaf1">Συγκέντρωση</button>
+          <button data-mood="breath" style="--swatch:#d47737,#ffcd85">Αναπνοή</button>
+          <button data-mood="party" style="--swatch:#f32a84,#6c42ff,#00cefa">Πάρτι</button>
+        </div>
       </div>
       <div id="scenes" role="group" aria-label="Σκηνές">
         <button class="scene" style="--disc:#333431;--tint:#fffbed"><span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1Zm0 0v14"/></svg></span>Διάβασμα</button>
@@ -234,7 +286,47 @@ p { color:var(--muted); line-height:1.45; font-size:15px }
   <section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <div class="between"><h2 id="sheetTitle">Περισσότερα</h2><button id="close" aria-label="Κλείσιμο"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
     <div id="manager">
+      <section id="bulbTimers" aria-labelledby="alarmTitle">
+        <h3 id="alarmTitle"><label for="alarmTime">Ξυπνητήρι</label></h3>
+        <div class="between">
+          <input type="time" id="alarmTime" value="07:30" required>
+          <button class="primary" id="setAlarm" aria-describedby="slotHelp">Ορισμός</button>
+        </div>
+        <div class="between" id="slotStatus" hidden>
+          <p id="slotText"></p>
+          <button class="secondary" id="clearSchedule">Ακύρωση</button>
+        </div>
+        <div id="slotSource" hidden></div>
+        <p>Το κρατάει η λάμπα, οπότε μπορείς να κλειδώσεις το κινητό. Άφησε ανοιχτό τον διακόπτη του τοίχου.</p>
+        <p id="slotHelp">Η λάμπα κρατά μόνο την τελευταία ρύθμιση για ξυπνητήρι ή σβήσιμο και άναμμα.</p>
+        <details id="scheduleDetails">
+          <summary>Σβήσιμο και άναμμα</summary>
+          <div id="scheduleFields">
+            <label>Σβήσιμο<input type="time" id="offTime" value="23:00" required></label>
+            <label>Άναμμα<input type="time" id="onTime" value="07:30" required></label>
+          </div>
+          <button class="primary" id="setSchedule" aria-describedby="slotHelp">Ορισμός προγράμματος</button>
+        </details>
+        <button class="secondary" id="sleep" aria-describedby="sleepHelp">Ύπνος (της λάμπας)</button>
+        <p id="sleepHelp">Σβήνει μόνη της. Η διάρκεια ορίζεται από τη λάμπα.</p>
+      </section>
+      <p id="timerResult" role="status" aria-live="polite"></p>
       <div id="extras">
+        <h3 id="timerTitle">Χρόνος</h3>
+        <div id="timers" class="segment" role="group" aria-labelledby="timerTitle">
+          <button data-timer="sunrise" aria-pressed="false">Ανατολή</button>
+          <button data-timer="sunset" aria-pressed="false">Ηλιοβασίλεμα</button>
+          <button data-timer="fade" aria-pressed="true">Σβήσιμο</button>
+        </div>
+        <div class="between" id="duration">
+          <div class="segment" id="minutes" role="group" aria-label="Διάρκεια σε λεπτά">
+            <button data-minutes="10" aria-pressed="true">10′</button>
+            <button data-minutes="20" aria-pressed="false">20′</button>
+            <button data-minutes="30" aria-pressed="false">30′</button>
+          </div>
+          <button class="primary" id="start" aria-describedby="keepOpen">Έναρξη</button>
+        </div>
+        <p id="keepOpen">Το πρόγραμμα τρέχει στο κινητό. Κράτα τη σελίδα ανοιχτή και την οθόνη αναμμένη.</p>
         <h3 id="effectsTitle">Εφέ</h3>
         <div id="effects" role="group" aria-labelledby="effectsTitle">
           <button aria-label="Εφέ 1">1</button><button aria-label="Εφέ 2">2</button><button aria-label="Εφέ 3">3</button><button aria-label="Εφέ 4">4</button><button aria-label="Εφέ 5">5</button>
@@ -268,10 +360,23 @@ const BeeWi = (() => {
   const clamp = (n,lo,hi) => Math.min(hi,Math.max(lo,Number.isNaN(+n) ? lo : +n));
   const integer = (n,lo,hi) => Math.round(clamp(n,lo,hi));
   const byte = n => integer(n,0,255);
-  const codes = {power:0x10,tone:0x11,level:0x12,rgb:0x13,white:0x14,effect:0x17};
+  const codes = {power:0x10,tone:0x11,level:0x12,rgb:0x13,white:0x14,effect:0x17,
+    alarm:0x16,schedule:0x15,clearSchedule:0x15,sleep:0x19};
+
+  // Times are flat pairs of local hours and minutes, on before off.
+  function validTime(h,m) {
+    return Number.isInteger(h) && h>=0 && h<24 && Number.isInteger(m) && m>=0 && m<60;
+  }
+  function validTimer(kind,value) {
+    if (kind==="clearSchedule" || kind==="sleep") return value==null;
+    if (!Array.isArray(value) || !validTime(value[0],value[1])) return false;
+    if (kind==="alarm") return value.length===2;
+    return kind==="schedule" && value.length===4 && validTime(value[2],value[3]) &&
+      (value[0]!==value[2] || value[1]!==value[3]);
+  }
 
   // UI brightness and effects are one-based. Tone uses the hardware scale.
-  function frame(kind,value) {
+  function frame(kind,value,now) {
     let data;
     switch (kind) {
       case "power": data = [value ? 1 : 0]; break;
@@ -280,6 +385,12 @@ const BeeWi = (() => {
       case "rgb": data = [byte(value[0]),byte(value[1]),byte(value[2])]; break;
       case "white": data = [255,255,255]; break;
       case "effect": data = [integer(value,1,5)+7]; break;
+      case "alarm": case "schedule": case "clearSchedule": case "sleep":
+        if (!validTimer(kind,value)) throw new RangeError("Invalid timer");
+        if (kind==="sleep") { data = [0]; break; }
+        if (!validTimer("alarm",now)) throw new RangeError("Invalid clock");
+        data = [...(kind==="clearSchedule" ? [0,0,0,0] : value),...now];
+        break;
       default: throw new Error("Unknown command");
     }
     return Uint8Array.of(0x55,codes[kind],...data,0x0d,0x0a);
@@ -289,9 +400,18 @@ const BeeWi = (() => {
       ? new Uint8Array(value.buffer,value.byteOffset,value.byteLength) : new Uint8Array(value);
     if (bytes.length < 5) throw new RangeError("Short state");
     const tone = bytes[1] & 15, white = tone >= 2 && tone <= 11;
-    return {on:!!bytes[0],level:integer((bytes[1] >> 4)-1,1,10),
+    const state = {on:!!bytes[0],level:integer((bytes[1] >> 4)-1,1,10),
       mode:white ? "white" : "color",tone:white ? tone : null,
       rgb:Array.from(bytes.slice(2,5)),effect:null};
+    // Missing or malformed data is unknown. Four zeros explicitly clear the slot.
+    if (bytes.length>=9) {
+      const alarm = bytes[7]===0xff;
+      const kind = alarm ? "alarm" : "schedule";
+      const value = Array.from(bytes.slice(5,alarm ? 7 : 9));
+      if (validTimer(kind,value)) state.slot = {kind,value};
+      else if (!alarm && value.every(n => n===0)) state.slot = null;
+    }
+    return state;
   }
   function hsvToRgb(h,s,v=1) {
     h = Number.isFinite(h) ? ((h % 360)+360)%360 / 60 : 0;
@@ -326,7 +446,7 @@ const BeeWi = (() => {
     {on:true,mode:"color",rgb:[255,94,0],level:2},
     {on:true,mode:"color",rgb:[255,0,0],level:1}
   ];
-  return {service,write,read,frame,decode,clamp,integer,hsvToRgb,rgbToHsv,whiteRgb,foreground,luminance,scenes};
+  return {service,write,read,frame,decode,validTimer,clamp,integer,hsvToRgb,rgbToHsv,whiteRgb,foreground,luminance,scenes};
 })();
 </script>
 <script id="transport">
@@ -346,30 +466,47 @@ const Lights = (() => {
       case 0x17: state.effect = n-7; state.mode = "effect"; break;
     }
   }
-  async function writeFrame(characteristic,bytes) {
+  async function writeFrame(characteristic,getBytes) {
     if (typeof characteristic.writeValueWithResponse==="function") {
-      try { return await characteristic.writeValueWithResponse(bytes); }
+      try { return await characteristic.writeValueWithResponse(getBytes()); }
       catch (error) {
         // Some bridges expose a stub. Never repeat an ambiguous network failure.
         if (error?.name!=="NotSupportedError" || typeof characteristic.writeValue!=="function") throw error;
       }
     }
-    return characteristic.writeValue(bytes);
+    return characteristic.writeValue(getBytes());
   }
 
+  const localTime = () => {
+    const now = new Date();
+    return [now.getHours(),now.getMinutes()];
+  };
   class WriteQueue {
-    constructor() {
+    constructor(clock=localTime) {
+      this.clock = clock;
       this.pending = new Map();
       this.active = null;
       this.confirmed = empty();
     }
     get state() {
       const view = {...this.confirmed};
-      if (this.active) apply(view,this.active.bytes);
-      for (const bytes of this.pending.values()) apply(view,bytes);
+      if (this.active?.bytes) apply(view,this.active.bytes);
+      for (const [key,bytes] of this.pending) if (key!=="timer") apply(view,bytes);
       return view;
     }
+    cancelTimer() {
+      this.pending.get("timer")?.reject(new Error("Unavailable"));
+      this.pending.delete("timer");
+    }
     put(kind,value) {
+      if (["alarm","schedule","clearSchedule","sleep"].includes(kind)) {
+        if (!BeeWi.validTimer(kind,value)) throw new RangeError("Invalid timer");
+        // One replaceable pending slot. An in-flight write still has its own receipt.
+        this.pending.get("timer")?.resolve(false);
+        return new Promise((resolve,reject) => {
+          this.pending.set("timer",{kind,value:value?.slice(),resolve,reject});
+        });
+      }
       const bytes = frame(kind,value);
       // A newer mode supersedes the whole pending mode transition, including its tone.
       if (["white","rgb","effect"].includes(kind)) {
@@ -382,21 +519,25 @@ const Lights = (() => {
     }
     async next(characteristic,operation) {
       if (this.active || !this.pending.size) return;
-      const [kind,bytes] = this.pending.entries().next().value;
+      const [kind,item] = this.pending.entries().next().value;
       this.pending.delete(kind);
+      const timer = kind==="timer";
+      const bytes = timer ? null : item;
       // Do this at dispatch. Crossing the starting level during a drag must
       // not move the brightness slot behind a pending colour change.
       if (kind==="level" && this.confirmed.level===bytes[2]-1) return;
       this.active = {kind,bytes};
       try {
-        await operation(() => writeFrame(characteristic,bytes));
-        apply(this.confirmed,bytes);
+        await operation(() => writeFrame(characteristic,() => timer
+          ? frame(item.kind,item.value,item.kind==="sleep" ? undefined : this.clock()) : bytes));
+        if (timer) item.resolve(true);
+        else apply(this.confirmed,bytes);
       } catch (error) {
         const newerMode = ["white","rgb","effect","tone"].includes(kind) &&
           ["white","rgb","effect"].some(key => this.pending.has(key));
         if (!newerMode && !this.pending.has(kind)) {
-          this.pending = new Map([[kind,bytes],...this.pending]);
-        }
+          this.pending = new Map([[kind,item],...this.pending]);
+        } else if (timer) item.reject(error);
         throw error;
       } finally {
         this.active = null;
@@ -410,7 +551,7 @@ const Lights = (() => {
       this.device = device;
       this.name = name;
       this.changed = changed;
-      this.queue = new WriteQueue();
+      this.queue = new WriteQueue(options.clock);
       this.phase = "offline";
       this.attempts = 0;
       this.delays = options.delays || [900,2200,5000];
@@ -454,19 +595,33 @@ const Lights = (() => {
       this.changed();
       this.run();
     }
+    async readModel(server) {
+      if (this.model!==undefined) return;
+      this.model = "";
+      try {
+        const info = await this.operation(() => server.getPrimaryService(0x180a));
+        const name = await this.operation(() => info.getCharacteristic(0x2a24));
+        const value = await this.operation(() => name.readValue());
+        this.model = new TextDecoder().decode(value).replace(/\0/g,"").trim();
+      } catch { /* Optional, including on devices paired before 0x180A was requested. */ }
+    }
     async sync() {
       const gatt = this.device.gatt;
       const server = gatt.connected ? gatt : await this.operation(() => gatt.connect(),12000);
       const primary = await this.operation(() => server.getPrimaryService(service));
       this.writer = await this.operation(() => primary.getCharacteristic(write));
       this.queue.confirmed = empty();
+      this.slot = undefined;
       this.readable = false;
       if (!this.skipRead) {
         try {
           const reader = await this.operation(() => primary.getCharacteristic(read));
           const value = await this.operation(() => reader.readValue());
-          this.queue.confirmed = decode(value);
+          const {slot,...light} = decode(value);
+          this.queue.confirmed = light;
           this.readable = true;
+          await this.readModel(server);
+          if (/-\s?2(?!\d)|BLH04-(?:E14|U1E)/i.test(this.model)) this.slot = slot;
         } catch (error) {
           if (!gatt.connected || this.disposed) throw error;
           // A hung read may still own the GATT channel. Reopen before writing.
@@ -497,7 +652,8 @@ const Lights = (() => {
         }
         this.attempts = 0;
       } catch {
-        if (!this.disposed) this.failed();
+        if (this.disposed) this.queue.cancelTimer();
+        else this.failed();
       } finally {
         this.busy = false;
       }
@@ -510,7 +666,17 @@ const Lights = (() => {
       // Never start a second operation on a channel whose last call timed out.
       try { this.device.gatt.disconnect(); } catch {}
       if (retry) this.timer = setTimeout(() => this.begin(),this.delays[this.attempts++]);
+      else this.queue.cancelTimer();
       this.changed();
+    }
+    async setTimer(kind,value) {
+      if (!this.ready || this.disposed) throw new Error("Unavailable");
+      if (!BeeWi.validTimer(kind,value)) throw new RangeError("Invalid timer");
+      const receipt = this.queue.put(kind,value);
+      this.run();
+      const written = await receipt;
+      if (written && kind!=="sleep") this.slot = undefined;
+      return written;
     }
     set(change,continuingGesture=false) {
       // Only a gesture that started while connected can update queued intent
@@ -535,6 +701,7 @@ const Lights = (() => {
     }
     dispose() {
       this.disposed = true;
+      this.queue.cancelTimer();
       clearTimeout(this.timer);
       this.device.removeEventListener("gattserverdisconnected",this.disconnected);
       if (this.cancel) this.cancel(new Error("Forgotten"));
@@ -542,17 +709,60 @@ const Lights = (() => {
     }
   }
 
-  function simulated(id,name) {
+  function simulated(id,name,now=Date.now,onDue) {
     const state = {on:true,level:7,mode:"white",tone:9,rgb:[255,140,38]};
+    let slot = [0,0,0,0], events = [], sleepAt = Infinity, wake;
+    function scheduleRead() {
+      if (!onDue) return;
+      clearTimeout(wake);
+      const next = Math.min(events[0]?.at ?? Infinity,sleepAt);
+      if (Number.isFinite(next)) wake = setTimeout(() => {
+        advance();
+        if (gatt.connected) onDue(device);
+        scheduleRead();
+      },Math.max(0,next-now()));
+    }
+    // Apply elapsed demo events on the next interaction, even after a suspended tab.
+    function advance() {
+      const time = now();
+      while (events.length && events[0].at<=time) {
+        const event = events.shift();
+        if (sleepAt<=event.at) sleepAt = Infinity;
+        state.on = event.on;
+      }
+      if (sleepAt<=time) { state.on = false; sleepAt = Infinity; }
+    }
+    function programme(bytes) {
+      const alarm = bytes[1]===0x16;
+      slot = alarm ? [bytes[2],bytes[3],255,255] : Array.from(bytes.slice(2,6));
+      events = [];
+      if (slot.every(n => n===0)) return;
+      const clock = bytes.at(-4)*60+bytes.at(-3);
+      const minute = Math.floor(now()/60000);
+      for (const i of alarm ? [0] : [0,2]) {
+        const delta = (slot[i]*60+slot[i+1]-clock+1440)%1440 || 1440;
+        events.push({at:(minute+delta)*60000,on:i===0});
+      }
+      events.sort((a,b) => a.at-b.at);
+    }
     const device = new EventTarget();
     const latency = () => wait(45+Math.random()*65);
     const characteristic = {
       async readValue() {
         await latency();
+        advance();
+        scheduleRead();
         const tone = state.mode==="white" ? state.tone : 0;
-        return new DataView(Uint8Array.of(+state.on,((state.level+1)<<4)|tone,...state.rgb).buffer);
+        return new DataView(Uint8Array.of(+state.on,((state.level+1)<<4)|tone,...state.rgb,...slot).buffer);
       },
-      async writeValueWithResponse(bytes) { await latency(); apply(state,bytes); }
+      async writeValueWithResponse(bytes) {
+        await latency();
+        advance();
+        if (bytes[1]===0x15 || bytes[1]===0x16) programme(bytes);
+        else if (bytes[1]===0x19) sleepAt = now()+60000; // Demo duration only.
+        else { apply(state,bytes); return; }
+        scheduleRead();
+      }
     };
     const primary = {async getCharacteristic(uuid) {
       if (uuid!==read && uuid!==write) throw new Error("Characteristic");
@@ -561,8 +771,16 @@ const Lights = (() => {
     const gatt = {
       connected:false,
       async connect() { await latency(); this.connected = true; return this; },
-      disconnect() { this.connected = false; device.dispatchEvent(new Event("gattserverdisconnected")); },
+      disconnect() {
+        clearTimeout(wake);
+        this.connected = false;
+        device.dispatchEvent(new Event("gattserverdisconnected"));
+      },
       async getPrimaryService(uuid) {
+        if (uuid===0x180a) return {async getCharacteristic(id) {
+          if (id!==0x2a24) throw new Error("Characteristic");
+          return {async readValue() { return new TextEncoder().encode("Demo-2"); }};
+        }};
         if (uuid!==service) throw new Error("Service");
         return primary;
       }
@@ -570,6 +788,76 @@ const Lights = (() => {
     return Object.assign(device,{id,name,gatt});
   }
   return {Bulb,WriteQueue,simulated};
+})();
+</script>
+<script id="ambience">
+"use strict";
+const Ambience = (() => {
+  const {clamp,integer,whiteRgb} = BeeWi;
+  const unit = n => clamp(n,0,1);
+  const ease = n => (1+Math.sin(Math.PI*(unit(n)-.5)))/2;
+  const mix = (a,b,f) => a.map((v,i) => Math.round(v+(b[i]-v)*f));
+  // Indexed noise makes a candle sample reproducible even after a long pause.
+  const seeded = seed => index => {
+    let x = Math.imul(index+seed,0x9e3779b1);
+    x = Math.imul(x ^ (x >>> 16),0x45d9f3b);
+    return ((x ^ (x >>> 16)) >>> 0)/4294967296;
+  };
+  function levelAt(value,previous) {
+    return previous && Math.abs(value-previous)<.68 ? previous : integer(value,1,10);
+  }
+  function loop(colors,position) {
+    const i = Math.floor(position), n = colors.length;
+    return mix(colors[i%n],colors[(i+1)%n],ease(position-i));
+  }
+  // Interpolate in linear light. Each anchor has Y = .2126 so even an
+  // instantaneous change of spectral balance cannot flash from blue to yellow.
+  const wheel = [[1,0],[.55,0],[0,0],[0,1],[.32,1],[.8,.58]].map(([r,b]) =>
+    [r,(.2126*(1-r)-.0722*b)/.7152,b]);
+  function vivid(turns) {
+    const x = turns*wheel.length, i = Math.floor(x), f = x-i;
+    return wheel[i%wheel.length].map((v,k) => {
+      const linear = v+(wheel[(i+1)%wheel.length][k]-v)*f;
+      return Math.round(255*(linear<=.0031308 ? 12.92*linear : 1.055*linear**(1/2.4)-.055));
+    });
+  }
+  // Seconds throughout. No colour command means preserve the bulb's own colour.
+  function sample({kind,duration,level=5},elapsed,random=seeded(1),previous) {
+    const t = Math.max(0,elapsed), f = unit(t/duration);
+    const color = (rgb,v) => ({rgb,level:levelAt(v,previous)});
+    const red = [255,0,0], amber = [255,95,4], warm = whiteRgb(11);
+    switch (kind) {
+      case "sunrise": {
+        const v = 1+9*ease(f);
+        if (f>=.68) return {tone:11-Math.round(5*ease((f-.68)/.32)),level:levelAt(v,previous)};
+        return color(f<.36 ? mix(red,amber,ease(f/.36)) : mix(amber,warm,ease((f-.36)/.32)),v);
+      }
+      case "sunset":
+      case "fade": {
+        if (f===1) return {on:false};
+        const v = Math.ceil(level*(duration-t)/duration);
+        if (kind==="fade") return {level:v};
+        if (f<.1) return {tone:11,level:v};
+        return {rgb:f<.5 ? mix(warm,amber,ease((f-.1)/.4)) : mix(amber,red,ease((f-.5)/.5)),level:v};
+      }
+      case "calm": return color(loop([[86,213,199],[99,149,255]],t/23),5);
+      case "candle": {
+        const x = t/.8, i = Math.floor(x);
+        const flame = random(i)+(random(i+1)-random(i))*ease(x-i);
+        return color(mix([233,92,9],[255,157,48],flame),4);
+      }
+      case "romance": return color(loop([[255,96,135],[164,17,56],[255,147,44]],t/18),4);
+      case "happy": return color(loop([[255,220,71],[255,120,92],[50,219,205]],t/12),7);
+      case "focus": return {tone:5,level:9};
+      case "breath": {
+        const s = t%10, inhale = ease(s<4 ? s/4 : (10-s)/6);
+        return color(mix([255,136,54],[255,192,109],inhale),2+4*inhale);
+      }
+      case "party": return color(vivid(t/9),8);
+      default: throw new RangeError("Unknown programme");
+    }
+  }
+  return {sample,seeded,levelAt};
 })();
 </script>
 <script id="app">
@@ -591,6 +879,8 @@ const Lights = (() => {
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
   const names = new Map(Object.entries(saved.names || {}));
+  const slots = new Map(Object.entries(saved.slots || {}).filter(([,slot]) =>
+    (slot?.kind==="alarm" || slot?.kind==="schedule") && BeeWi.validTimer(slot.kind,slot.value)));
   const forgotten = new Set(Array.isArray(saved.forgotten) ? saved.forgotten : []);
   let custom = saved.scene || null;
   let selected = null, panel = null, choosing = false, batch = false, inspecting = false;
@@ -603,9 +893,14 @@ const Lights = (() => {
   }
   function persist(message) {
     try {
-      localStorage.setItem(storageKey,JSON.stringify({names:Object.fromEntries(names),forgotten:[...forgotten],scene:custom}));
+      localStorage.setItem(storageKey,JSON.stringify({names:Object.fromEntries(names),forgotten:[...forgotten],
+        scene:custom,slots:Object.fromEntries(slots)}));
       if (message) notify(message);
-    } catch { notify("Η αλλαγή ισχύει μόνο όσο είναι ανοιχτή η σελίδα."); }
+      return true;
+    } catch {
+      if (message!==false) notify("Η αλλαγή ισχύει μόνο όσο είναι ανοιχτή η σελίδα.");
+      return false;
+    }
   }
   function bluetooth() {
     try { return navigator.bluetooth && typeof navigator.bluetooth.requestDevice==="function" ? navigator.bluetooth : null; }
@@ -614,6 +909,125 @@ const Lights = (() => {
   const devices = () => Array.from(bulbs.values());
   const targets = () => selected===null ? devices() : [bulbs.get(selected)].filter(Boolean);
   const available = () => targets().filter(b => b.ready);
+  let running = null;
+  const recent = new WeakMap();
+  function releaseScreen(run) {
+    run.request = null;
+    if (run.lock) run.lock.release().catch(() => {});
+    run.lock = null;
+  }
+  async function keepScreen(run) {
+    if (!run.duration || run.expired || run.lock || run.request) return;
+    let request;
+    try {
+      if (!navigator.wakeLock?.request) return;
+      request = run.request = navigator.wakeLock.request("screen");
+      const lock = await request;
+      if (run.request!==request) { await lock.release(); return; }
+      run.request = null;
+      run.lock = lock;
+      lock.addEventListener("release",() => { if (run.lock===lock) run.lock=null; });
+    } catch { if (run.request===request) run.request = null; }
+  }
+  function stopProgramme() {
+    const run = running;
+    if (!run) return;
+    running = null;
+    clearTimeout(run.timer);
+    releaseScreen(run);
+    render();
+  }
+  // Budget BLE frames, including the extra white-mode command before a tone.
+  // Never feed an occupied worker. The next sample uses the current wall time.
+  function applyTarget(bulb,state,target,now) {
+    const change = {};
+    let frames = 0;
+    if (target.on===false) { change.on=false; frames++; }
+    if (target.level!=null && target.level!==state.level) { change.level=target.level; frames++; }
+    if (target.rgb && (state.mode!=="color" || String(state.rgb)!==String(target.rgb))) {
+      change.rgb=target.rgb; frames++;
+    }
+    if (target.tone!=null && (state.mode!=="white" || target.tone!==state.tone)) {
+      change.tone=target.tone;
+      frames += state.mode==="white" ? 1 : 2;
+    }
+    const budget = recent.get(bulb) || {times:[],last:-Infinity,extra:0};
+    budget.times = budget.times.filter(ms => now-ms<1000);
+    // Only the first frame starts synchronously. Charge any follow-up frames
+    // at the first idle observation, in case a slow write delayed dispatch.
+    while (budget.extra>0) { budget.times.push(now); budget.extra--; }
+    if (!frames) return 0;
+    if (budget.times.length+frames>5 || now-budget.last<200) return null;
+    budget.times.push(now);
+    budget.last=now;
+    budget.extra=frames-1;
+    recent.set(bulb,budget);
+    bulb.set(change);
+    return frames;
+  }
+  function showRun() {
+    const run = running;
+    $("hint").hidden = !!run;
+    $("running").hidden = !run;
+    if (!run) return;
+    const parent = $("controller").hidden ? $("alternate") : $("hero");
+    if ($("running").parentNode!==parent) parent.appendChild($("running"));
+    text($("programme"),run.expired ? "Αναμονή για τη λάμπα" : run.label);
+    $("remaining").hidden = !run.duration;
+    if (run.duration) {
+      const left = Math.max(0,Math.ceil(run.duration-(Date.now()-run.start)/1000));
+      text($("remaining"),Math.floor(left/60)+":"+String(left%60).padStart(2,"0"));
+    }
+  }
+  function tick(run) {
+    if (running!==run || document.visibilityState==="hidden") return;
+    const now = Date.now(), t = (now-run.start)/1000;
+    if (run.duration && t>=run.duration && !run.expired) {
+      run.expired = true;
+      releaseScreen(run);
+    }
+    batch = true;
+    let updated = false;
+    try {
+      for (const [bulb,initial] of run.group) {
+        if (bulb.disposed) { run.group.delete(bulb); continue; }
+        if (!bulb.ready || bulb.busy) continue;
+        const s = bulb.state;
+        if (s.on===false) { run.group.delete(bulb); continue; }
+        initial.level ??= s.level ?? 5;
+        const target = Ambience.sample(initial,t,run.random,s.level);
+        const frames = applyTarget(bulb,s,target,now);
+        if (frames===null) continue;
+        if (frames) updated=true;
+        if (run.expired) run.group.delete(bulb);
+      }
+    } finally { batch=false; }
+    if (!run.group.size) { stopProgramme(); return; }
+    if (updated) render();
+    else showRun();
+    run.timer = setTimeout(() => tick(run),200);
+  }
+  function startProgramme(kind,label,duration=0) {
+    stopProgramme();
+    const group = new Map();
+    // An explicit start may light a dark bulb, except programmes that end in darkness.
+    const lights = kind!=="sunset" && kind!=="fade";
+    batch = true;
+    try {
+      for (const bulb of targets()) {
+        const {on,level} = bulb.state;
+        if (on===false && !lights) continue;
+        if (on===false) bulb.set({on:true});
+        group.set(bulb,{kind,duration,level});
+      }
+    } finally { batch = false; }
+    if (!group.size) { notify("Άναψε πρώτα τη λάμπα."); return; }
+    pointer = picked = null;
+    const run = running = {kind,label,duration,group,start:Date.now(),random:Ambience.seeded(Math.floor(Math.random()*1e6))};
+    render();
+    keepScreen(run);
+    tick(run);
+  }
   function statusOf(b) {
     switch (b.phase) {
       case "connecting": return "Σύνδεση…";
@@ -672,8 +1086,8 @@ const Lights = (() => {
     render();
     try {
       const device = await bt.requestDevice(any
-        ? {acceptAllDevices:true,optionalServices:[BeeWi.service]}
-        : {filters:[{services:[BeeWi.service]}]});
+        ? {acceptAllDevices:true,optionalServices:[BeeWi.service,0x180a]}
+        : {filters:[{services:[BeeWi.service]}],optionalServices:[0x180a]});
       if (!$("overlay").hidden) closeSheet();
       selected = device.id;
       panel = picked = null;
@@ -685,6 +1099,7 @@ const Lights = (() => {
     } finally { choosing = false; render(); }
   }
   function send(change) {
+    stopProgramme();
     const group = pointer ? pointer.ids.map(id => bulbs.get(id)).filter(Boolean) : available();
     batch = true;
     try { for (const bulb of group) bulb.set(change,!!pointer); }
@@ -703,6 +1118,7 @@ const Lights = (() => {
   lit.classList.add("lit");
   slab.appendChild(lit);
   const digits = all(".face strong"), modes = all("[data-panel]"), effects = all("#effects button"), sceneKeys = [...all(".scene:not(#more)"),$("custom")];
+  const moods = all("[data-mood]");
   function text(el,value) { if (el.textContent!==value) el.textContent = value; }
   function slider(el,value,label) {
     el.setAttribute("aria-valuenow",String(value));
@@ -712,12 +1128,13 @@ const Lights = (() => {
     const group = targets(), online = available(), first = online[0];
     if (first!==displayed) {
       displayed = first;
-      if (!pointer) panel = picked = null;
+      if (!pointer && !running) panel = picked = null;
     }
     const supported = demo || !!bluetooth();
     $("target").hidden = !bulbs.size;
     $("alternate").hidden = !!first;
     $("controller").hidden = !first;
+    showRun();
     for (const id of ["connect","fallback","addBulb","showAll"]) $(id).disabled = choosing;
     if (group.length) {
       text($("name"),selected===null ? "Όλα" : group[0].name);
@@ -766,9 +1183,11 @@ const Lights = (() => {
     text($("hint"),on && s.mode==="effect" ? "Παίζει το Εφέ "+s.effect : different ? "Ένδειξη από "+first.name : s.on===null ? "Πάτησε για άναμμα" :
       on && !s.level ? "Αναμμένο. Σύρε για ένταση." :
       "Πάτησε για "+action+" ή σύρε για ένταση");
-    modes.forEach(button => button.setAttribute("aria-pressed",String(s.mode!=="effect" && visible===button.dataset.panel)));
+    modes.forEach(button => button.setAttribute("aria-pressed",String(visible===button.dataset.panel && (s.mode!=="effect" || !!panel))));
     $("white").hidden = visible!=="white";
     spectrum.hidden = visible!=="color";
+    $("moods").hidden = visible!=="moods";
+    moods.forEach(button => button.setAttribute("aria-pressed",String(running?.kind===button.dataset.mood)));
     const t = s.tone ?? 6;
     const toneName = t<=4 ? "Ψυχρό" : t<=7 ? "Ουδέτερο" : "Θερμό";
     slider(tone,t,s.tone===null ? "Άγνωστος τόνος" : toneName+", "+(t-1)+" από 10");
@@ -819,6 +1238,7 @@ const Lights = (() => {
     el.addEventListener("pointerdown",e => {
       if (pointer || e.button!==0 || e.isPrimary===false) return;
       e.preventDefault();
+      stopProgramme();
       pointer = {id:e.pointerId,x:e.clientX,y:e.clientY,el,rect:el.getBoundingClientRect(),
         moved:false,ids:available().map(b => b.device.id)};
       el.setPointerCapture(e.pointerId);
@@ -865,14 +1285,96 @@ const Lights = (() => {
     Home:() => colorStep(-360,0),End:() => colorStep(360,0)});
   modes.forEach(button => button.onclick = () => {
     panel = button.dataset.panel;
-    const s = available()[0].state;
-    if (panel==="white") setTone(s.tone ?? 6);
-    else if (panel==="color") {
-      const rgb = s.rgb && s.rgb.some(Boolean) ? s.rgb : [255,140,38];
-      picked = rgbToHsv(rgb).slice(0,2);
-      send({on:true,rgb});
-    }
+    picked = null;
+    render();
   });
+  moods.forEach(button => button.onclick = () => startProgramme(button.dataset.mood,button.textContent));
+  function choice(selector,initial) {
+    const buttons = all(selector);
+    let active = buttons[initial];
+    buttons.forEach(button => button.onclick = () => {
+      active = button;
+      buttons.forEach(item => item.setAttribute("aria-pressed",String(item===active)));
+    });
+    return () => active;
+  }
+  const timer = choice("[data-timer]",2), minutes = choice("[data-minutes]",0);
+  const receipts = new WeakMap();
+  const formatTime = (value,i) => value.slice(i,i+2).map(n => String(n).padStart(2,"0")).join(":");
+  function showTimers() {
+    const group = targets(), lines = [], local = [], results = [];
+    for (const bulb of group) {
+      const slot = bulb.slot===undefined ? slots.get(prefix(bulb.device.id)) : bulb.slot;
+      const result = receipts.get(bulb);
+      if (result) results.push(bulb.name+": "+result.message);
+      if (!slot) continue;
+      if (bulb.slot===undefined) local.push(bulb.name);
+      const label = group.length>1 ? bulb.name+": " : "";
+      lines.push(label+"Ανάβει στις "+formatTime(slot.value,0)+
+        (slot.kind==="schedule" ? " και σβήνει στις "+formatTime(slot.value,2) : ""));
+    }
+    $("bulbTimers").hidden = !available().length;
+    $("slotStatus").hidden = !lines.length;
+    text($("slotText"),lines.join("\n"));
+    $("slotSource").hidden = !local.length;
+    text($("slotSource"),local.length ? "Ορίστηκε από αυτό το κινητό"+
+      (local.length<lines.length ? " ("+local.join(", ")+")" : "") : "");
+    text($("timerResult"),results.join("\n"));
+  }
+  function inputTime(id) {
+    const value = $(id).value;
+    return /^\d{2}:\d{2}$/.test(value) ? value.split(":").map(Number) : [];
+  }
+  function submitTimer(kind,value) {
+    if (!BeeWi.validTimer(kind,value)) {
+      const message = kind==="schedule" && value.length===4 && value[0]===value[2] && value[1]===value[3]
+        ? "Διάλεξε διαφορετικές ώρες για άναμμα και σβήσιμο." : "Συμπλήρωσε σωστά την ώρα.";
+      text($("timerResult"),message);
+      $("timerResult").scrollIntoView({block:"nearest"});
+      return;
+    }
+    const group = targets();
+    const conflict = (kind==="alarm" || kind==="schedule") && running?.duration &&
+      group.some(b => b.ready && running.group.has(b));
+    const stopped = conflict ? " Σταμάτησε το πρόγραμμα «"+running.label+"»." : "";
+    if (conflict) stopProgramme();
+    const success = {alarm:"Ορίστηκε το ξυπνητήρι.",schedule:"Ορίστηκε το πρόγραμμα.",
+      clearSchedule:"Η ρύθμιση ακυρώθηκε.",sleep:"Ενεργοποιήθηκε ο ύπνος."};
+    const tasks = group.map(async bulb => {
+      const receipt = {message:"Αποστολή…"+stopped};
+      receipts.set(bulb,receipt);
+      const key = prefix(bulb.device.id);
+      try {
+        if (!await bulb.setTimer(kind,value) || bulb.disposed) return;
+        receipt.message = success[kind]+stopped;
+        if (kind!=="sleep") {
+          if (kind==="clearSchedule") slots.delete(key);
+          else slots.set(key,{kind,value});
+          if (!persist(false)) receipt.message += " Δεν αποθηκεύτηκε στο κινητό.";
+        }
+      } catch {
+        receipt.message = "Απέτυχε η αποστολή."+stopped;
+      }
+      if (receipts.get(bulb)===receipt && !bulb.disposed) {
+        showTimers();
+        if ($("overlay").hidden || $("manager").hidden || !targets().includes(bulb)) {
+          notify(group.filter(b => !b.disposed).map(b => b.name+": "+receipts.get(b).message).join("\n"));
+        }
+      }
+    });
+    showTimers();
+    $("timerResult").scrollIntoView({block:"nearest"});
+    return Promise.all(tasks);
+  }
+  $("setAlarm").onclick = () => submitTimer("alarm",inputTime("alarmTime"));
+  $("setSchedule").onclick = () => submitTimer("schedule",[...inputTime("onTime"),...inputTime("offTime")]);
+  $("clearSchedule").onclick = () => submitTimer("clearSchedule");
+  $("sleep").onclick = () => submitTimer("sleep");
+  $("start").onclick = () => {
+    closeSheet();
+    startProgramme(timer().dataset.timer,timer().textContent,60*Number(minutes().dataset.minutes));
+  };
+  $("stop").onclick = stopProgramme;
   effects.forEach((button,i) => button.onclick = () => { panel = picked = null; send({on:true,effect:i+1}); });
   sceneKeys.forEach((button,i) => button.onclick = () => {
     if (i===4 && !custom) {
@@ -909,6 +1411,7 @@ const Lights = (() => {
   }
   function refreshList() {
     $("extras").hidden = !available().length;
+    showTimers();
     const list = $("list");
     const focus = Array.from(list.querySelectorAll("button")).indexOf(document.activeElement);
     list.textContent = "";
@@ -952,7 +1455,9 @@ const Lights = (() => {
     $("frame").setAttribute("aria-hidden","true");
     $("edit").hidden = true;
     text($("sheetTitle"),"Περισσότερα");
+    $("scheduleDetails").open = false;
     refreshList();
+    $("sheet").scrollTop = 0;
     $("close").focus();
   }
   function closeSheet() {
@@ -991,6 +1496,7 @@ const Lights = (() => {
         bulbs.delete(device.id);
         forgotten.add(key);
         names.delete(key);
+        slots.delete(key);
         if (selected===device.id) selected = null;
         panel = picked = null;
         if (typeof device.forget==="function") {
@@ -1005,7 +1511,7 @@ const Lights = (() => {
   $("overlay").addEventListener("keydown",e => {
     if (e.key==="Escape") { if ($("edit").hidden) closeSheet(); else manage(); }
     if (e.key!=="Tab") return;
-    const links = all("#sheet button,#sheet input").filter(el => !el.disabled && el.getClientRects().length);
+    const links = all("#sheet button,#sheet input,#sheet summary").filter(el => !el.disabled && el.getClientRects().length);
     const first = links[0], last = links[links.length-1];
     if (e.shiftKey && document.activeElement===first) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement===last) { e.preventDefault(); first.focus(); }
@@ -1019,7 +1525,10 @@ const Lights = (() => {
   $("retry").onclick = () => { for (const bulb of targets()) bulb.refresh(); };
   function loadDemo() {
     for (const [id,name] of [["one","Σαλόνι"],["two","Γραφείο"]]) {
-      if (!forgotten.has(prefix(id))) register(Lights.simulated(id,name));
+      if (!forgotten.has(prefix(id))) register(Lights.simulated(id,name,Date.now,device => {
+        const bulb = bulbs.get(device.id);
+        if (bulb?.device===device) bulb.refresh();
+      }));
     }
     render();
   }
@@ -1027,10 +1536,15 @@ const Lights = (() => {
   $("resetDemo").onclick = () => { forgotten.clear(); persist(); loadDemo(); };
   document.addEventListener("visibilitychange",() => {
     pointer = null;
+    if (running) {
+      clearTimeout(running.timer);
+      releaseScreen(running);
+    }
     if (document.visibilityState!=="visible") return;
-    panel = picked = null;
+    if (!running) panel = picked = null;
     for (const bulb of devices()) bulb.refresh();
     if (!demo) restore();
+    if (running) { keepScreen(running); tick(running); }
   });
   if (demo) loadDemo();
   else { render(); restore(); }
