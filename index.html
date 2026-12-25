@@ -121,6 +121,8 @@ h2 { font-size:23px; letter-spacing:-.035em }
 p { color:var(--muted); line-height:1.45; font-size:15px }
 .primary,.secondary { padding:0 18px; min-height:50px }
 .connectActions { display:grid; gap:4px; width:100% }
+#failure,#version { font-size:12px; overflow-wrap:anywhere }
+#failure:empty { display:none }
 #tryDemo { text-decoration:underline; text-underline-offset:4px }
 #overlay { position:fixed; inset:0; z-index:2; background:#060709b8; display:grid; align-items:end;
   justify-items:center; padding-top:max(12px,env(safe-area-inset-top)); grid-template-rows:minmax(0,1fr) }
@@ -227,6 +229,8 @@ p { color:var(--muted); line-height:1.45; font-size:15px }
     <button id="retry" class="primary" hidden>Επανασύνδεση</button>
     <button id="resetDemo" class="primary" hidden>Επαναφορά</button>
     <a id="tryDemo" href="?demo=1" hidden>Δοκιμή χωρίς λάμπα</a>
+    <p id="failure" role="status"></p>
+    <p id="version">Έκδοση 4</p>
   </section>
   <section id="controller" hidden>
     <div id="hero">
@@ -1088,11 +1092,18 @@ const Ambience = (() => {
     const bt = bluetooth(); // Some extensions inject only after document startup.
     if (!bt) { render(); notify(unsupported); return; }
     choosing = true;
+    text($("failure"),"");
     render();
     try {
-      const device = await bt.requestDevice(any
-        ? {acceptAllDevices:true,optionalServices:[BeeWi.service]}
-        : {filters:[{services:[BeeWi.service]}]});
+      const wide = {acceptAllDevices:true,optionalServices:[BeeWi.service]};
+      const narrow = {filters:[{services:[BeeWi.service]}]};
+      let device;
+      try { device = await bt.requestDevice(any ? wide : narrow); }
+      catch (error) {
+        // Nothing chosen is an answer. Anything else means the browser refused this query.
+        if (["NotFoundError","AbortError"].includes(error?.name)) throw error;
+        device = await bt.requestDevice(any ? narrow : wide);
+      }
       if (!$("overlay").hidden) closeSheet();
       selected = device.id;
       panel = picked = null;
@@ -1100,7 +1111,11 @@ const Ambience = (() => {
       if (!bulbs.has(selected)) selected = null;
       else persist();
     } catch (error) {
-      notify(error.name==="NotFoundError" ? "Δοκίμασε ξανά ή πάτησε «Δεν τη βλέπω»." : trouble);
+      if (["NotFoundError","AbortError"].includes(error?.name)) notify("Δοκίμασε ξανά ή πάτησε «Δεν τη βλέπω».");
+      else {
+        notify(trouble);
+        text($("failure"),"Σφάλμα: "+[error?.name,error?.message || String(error)].filter(Boolean).join(", ").slice(0,220));
+      }
     } finally { choosing = false; render(); }
   }
   function send(change) {
